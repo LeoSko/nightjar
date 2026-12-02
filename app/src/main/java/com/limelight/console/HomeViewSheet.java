@@ -153,7 +153,8 @@ public final class HomeViewSheet {
             if (event.getAction() == KeyEvent.ACTION_DOWN) step.accept(by);
             return true;
         });
-        return () -> row.setValue("‹  " + name.apply(at.getAsInt()) + "  ›");
+        // The row's own chevron is the right arrow: the value reads as a spinner, ‹ Grid >.
+        return () -> row.setValue("‹  " + name.apply(at.getAsInt()));
     }
 
     /** The way the sort runs, in its own words: ascending is A to Z, oldest first, least played first. */

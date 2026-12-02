@@ -19,9 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
-import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -98,9 +96,9 @@ public final class HomeViewSheet {
     }
 
     /**
-     * A TV's sheet: one column of rows, each a setting's name and its value, as a TV's own settings show them. Left and
-     * right on the D-pad step the value, A steps it on. Order is a row of its own and names the way for the sort
-     * chosen ("A to Z", "Newest first").
+     * A TV's sheet: one row per setting, its name and then all its choices as a strip of pills, the chosen one filled.
+     * Left and right on the D-pad move the choice, A moves it on; up and down go to the next setting. Order names the
+     * way for the sort chosen ("A to Z", "Newest first").
      */
     private void addSettingRows(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
                                 HomeModel model) {
@@ -111,54 +109,71 @@ public final class HomeViewSheet {
         group.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
         HomeView.Layout[] layouts = HomeView.Layout.values();
         HomeView.Group[] groups = HomeView.offeredGroups(model.hasCollections(), model.hasInstallationSplit());
+        int[] groupIcons = new int[groups.length];
+        int[] groupLabels = new int[groups.length];
+        for (int i = 0; i < groups.length; i++) {
+            groupIcons[i] = groupIcon(groups[i]);
+            groupLabels[i] = groupLabel(groups[i]);
+        }
         List<HomeView.Sort> sorts = offeredSorts(model.hasPlaytime());
+        int[] sortIcons = new int[sorts.size()];
+        int[] sortLabels = new int[sorts.size()];
+        for (int i = 0; i < sortIcons.length; i++) {
+            sortIcons[i] = sortIcon(sorts.get(i));
+            sortLabels[i] = sortLabel(sorts.get(i));
+        }
         HomeView.Order[] orders = HomeView.Order.values();
+        int[] orderIcons = {R.drawable.ic_expand_less, R.drawable.ic_expand_more};
         HomeView.Size[] sizes = HomeView.Size.values();
-        List<CycleRow> rows = new ArrayList<>();
+        List<ChoiceRow> rows = new ArrayList<>();
         View[] sizeRow = new View[1];
         Runnable refresh = () -> {
-            float column = 0;
-            for (CycleRow row : rows) {
-                row.show();
-                column = Math.max(column, row.widest());
-            }
-            for (CycleRow row : rows) row.row.setValueColumn(column);
+            // The strips start in one column, past the longest name.
+            float names = 0;
+            for (ChoiceRow row : rows) names = Math.max(names, row.row.getPaint().measureText(row.row.getText().toString()));
+            int start = Math.round(rows.get(0).row.getPaddingStart() + names + sheet.spacing() * 2);
+            // One text size for all rows: the widest strip sets it, down to three quarters of the full size.
+            int room = rows.get(0).row.getWidth() - start - sheet.spacing() * 2;
+            float scale = 1f;
+            for (ChoiceRow row : rows) scale = Math.min(scale, room / row.show(activity, start));
+            for (ChoiceRow row : rows) row.strip.setScale(Math.max(0.75f, scale));
             sizeRow[0].setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         };
-        rows.add(addCycleRow(sheet, group, R.string.home_view_layout, layouts.length,
-                () -> current.get().layout.ordinal(), at -> LAYOUT_ICONS[at], at -> activity.getString(LAYOUT_LABELS[at]),
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_layout, LAYOUT_ICONS,
+                () -> labels(LAYOUT_LABELS), () -> current.get().layout.ordinal(),
                 at -> persist.accept(current.get().with(layouts[at])), refresh));
-        rows.add(addCycleRow(sheet, group, R.string.home_view_group, groups.length,
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_group, groupIcons, () -> labels(groupLabels),
                 () -> Math.max(0, Arrays.asList(groups).indexOf(current.get().group)),
-                at -> groupIcon(groups[at]), at -> activity.getString(groupLabel(groups[at])),
                 at -> persist.accept(current.get().with(groups[at])), refresh));
-        rows.add(addCycleRow(sheet, group, R.string.home_view_sort, sorts.size(),
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_sort, sortIcons, () -> labels(sortLabels),
                 () -> Math.max(0, sorts.indexOf(current.get().sort)),
-                at -> sortIcon(sorts.get(at)), at -> activity.getString(sortLabel(sorts.get(at))),
                 at -> persist.accept(current.get().with(sorts.get(at))), refresh));
-        rows.add(addCycleRow(sheet, group, R.string.home_view_order, orders.length,
-                () -> current.get().order.ordinal(),
-                at -> orders[at] == HomeView.Order.ASCENDING ? R.drawable.ic_expand_less : R.drawable.ic_expand_more,
-                at -> activity.getString(orderLabel(current.get().sort, orders[at])),
-                at -> persist.accept(current.get().with(orders[at])), refresh));
-        rows.add(addCycleRow(sheet, group, R.string.home_view_size, sizes.length,
-                () -> current.get().size.ordinal(), at -> SIZE_ICONS[at], at -> activity.getString(SIZE_LABELS[at]),
-                at -> persist.accept(current.get().with(sizes[at])), refresh));
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_order, orderIcons,
+                () -> new CharSequence[] {activity.getString(orderLabel(current.get().sort, orders[0])),
+                        activity.getString(orderLabel(current.get().sort, orders[1]))},
+                () -> current.get().order.ordinal(), at -> persist.accept(current.get().with(orders[at])), refresh));
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_size, SIZE_ICONS, () -> labels(SIZE_LABELS),
+                () -> current.get().size.ordinal(), at -> persist.accept(current.get().with(sizes[at])), refresh));
         sizeRow[0] = group.getChildAt(group.getChildCount() - 1);
-        refresh.run();
+        group.post(refresh);
         sheet.setFirstAction(group.getChildAt(0));
         sheet.alignHeadingWith((MenuRow) group.getChildAt(0));
     }
 
+    private CharSequence[] labels(int[] ids) {
+        CharSequence[] labels = new CharSequence[ids.length];
+        for (int i = 0; i < ids.length; i++) labels[i] = activity.getString(ids[i]);
+        return labels;
+    }
+
     /**
-     * One row of the TV sheet, added to {@code group}: its name and value; A and right step to the next value, left to
-     * the one before, both round. {@code refresh} shows every row's value again after a step.
+     * One row of the TV sheet, added to {@code group}: its name and its choices; A and right move to the next choice,
+     * left to the one before, both round. {@code refresh} draws every row's choices again after a move.
      */
-    private static CycleRow addCycleRow(ActionSheet sheet, LinearLayout group, int label, int count, IntSupplier at,
-                                        IntUnaryOperator icon, IntFunction<CharSequence> name, IntConsumer choose,
-                                        Runnable refresh) {
+    private static ChoiceRow addChoiceRow(ActionSheet sheet, LinearLayout group, int label, int[] icons,
+                                          Supplier<CharSequence[]> labels, IntSupplier at, IntConsumer choose,
+                                          Runnable refresh) {
         MenuRow row = sheet.addStatusRow(group, sheet.getContext().getString(label), "");
-        row.showAsSpinner();
         // The sheet's content starts one spacing before the heading; the focus ring's stroke is centred half a ring
         // inside the row. Inset by the difference, the ring's outer edge lines up with the heading and Close.
         int ring = sheet.getContext().getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
@@ -170,7 +185,7 @@ public final class HomeViewSheet {
         row.setMinHeight(height);
         row.setMinimumHeight(height);
         IntConsumer step = by -> {
-            choose.accept(Math.floorMod(at.getAsInt() + by, count));
+            choose.accept(Math.floorMod(at.getAsInt() + by, icons.length));
             refresh.run();
         };
         row.setOnClickListener(v -> step.accept(1));
@@ -180,36 +195,33 @@ public final class HomeViewSheet {
             if (event.getAction() == KeyEvent.ACTION_DOWN) step.accept(by);
             return true;
         });
-        return new CycleRow(row, count, at, icon, name);
+        return new ChoiceRow(row, icons, labels, at);
     }
 
-    /** A row of the TV sheet with its setting's values: it shows the chosen one and knows its widest. */
-    private static final class CycleRow {
+    /** A row of the TV sheet with its setting's choices, drawn as a {@link ChoiceStrip}. */
+    private static final class ChoiceRow {
         final MenuRow row;
-        private final int count;
+        private final int[] icons;
+        private final Supplier<CharSequence[]> labels;
         private final IntSupplier at;
-        private final IntUnaryOperator icon;
-        private final IntFunction<CharSequence> name;
 
-        CycleRow(MenuRow row, int count, IntSupplier at, IntUnaryOperator icon, IntFunction<CharSequence> name) {
+        ChoiceStrip strip;
+
+        ChoiceRow(MenuRow row, int[] icons, Supplier<CharSequence[]> labels, IntSupplier at) {
             this.row = row;
-            this.count = count;
+            this.icons = icons;
+            this.labels = labels;
             this.at = at;
-            this.icon = icon;
-            this.name = name;
         }
 
-        void show() {
+        /** Draws the choices from {@code start}; answers their width at full size. */
+        float show(Activity activity, int start) {
+            CharSequence[] words = labels.get();
             int now = at.getAsInt();
-            row.setValue(name.apply(now));
-            row.setValueIcon(icon.applyAsInt(now));
-        }
-
-        /** The widest of its values as shown now, so all rows' values can start in one column. */
-        float widest() {
-            float widest = 0;
-            for (int i = 0; i < count; i++) widest = Math.max(widest, row.measureValue(name.apply(i)));
-            return widest;
+            strip = new ChoiceStrip(activity, icons, words, now);
+            row.setStrip(strip, start);
+            row.setContentDescription(row.getText() + ", " + words[now]);
+            return strip.fullWidth();
         }
     }
 

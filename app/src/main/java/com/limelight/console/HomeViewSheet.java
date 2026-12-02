@@ -96,7 +96,11 @@ public final class HomeViewSheet {
      */
     private void addSettingRows(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
                                 HomeModel model) {
-        LinearLayout group = sheet.addRowGroup();
+        // TV lists have no container: each row is its own surface, so its focus ring keeps the row's own corners.
+        LinearLayout group = sheet.addGroup();
+        // The panel keeps less room under its content than at its sides: pad the last row up to the same gap.
+        int ringWidth = activity.getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
+        group.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
         HomeView.Layout[] layouts = HomeView.Layout.values();
         int[] layoutLabels = {R.string.home_view_layout_grid, R.string.home_view_layout_list,
                 R.string.home_view_layout_rows};
@@ -142,6 +146,13 @@ public final class HomeViewSheet {
     private static Runnable addCycleRow(ActionSheet sheet, LinearLayout group, int label, int count, IntSupplier at,
                                         IntFunction<CharSequence> name, IntConsumer choose, Runnable refresh) {
         MenuRow row = sheet.addStatusRow(group, sheet.getContext().getString(label), "");
+        row.emphasizeValue();
+        // The sheet's content starts one spacing before the heading; the focus ring's stroke is centred half a ring
+        // inside the row. Inset by the difference, the ring's outer edge lines up with the heading and Close.
+        int ring = sheet.getContext().getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
+        int side = sheet.spacing() - ring / 2;
+        int half = sheet.spacing() / 2;
+        ((LinearLayout.LayoutParams) row.getLayoutParams()).setMargins(side, half, side, half);
         IntConsumer step = by -> {
             choose.accept(Math.floorMod(at.getAsInt() + by, count));
             refresh.run();

@@ -115,6 +115,14 @@ public final class MenuRow extends MaterialButton {
         invalidate();
     }
 
+    /** Shows the value as the row's choice: the label's size, bold, in the accent colour, so a TV reads it from the sofa. */
+    public void emphasizeValue() {
+        valuePaint.setTextSize(getTextSize());
+        valuePaint.setFakeBoldText(true);
+        valuePaint.setColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary));
+        invalidate();
+    }
+
     public CharSequence value() {
         return value;
     }

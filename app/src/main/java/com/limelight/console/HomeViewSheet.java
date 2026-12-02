@@ -213,17 +213,21 @@ public final class HomeViewSheet {
     }
 
     private static int groupIcon(HomeView.Group group) {
-        return group == HomeView.Group.STORE ? R.drawable.ic_view_group_store
-                : group == HomeView.Group.TYPE ? R.drawable.ic_view_group_type
-                : group == HomeView.Group.COLLECTION ? R.drawable.ic_folder
-                : group == HomeView.Group.INSTALLATION ? R.drawable.ic_download : R.drawable.ic_view_group_none;
+        return byGroup(group, R.drawable.ic_view_group_store, R.drawable.ic_view_group_type, R.drawable.ic_folder,
+                R.drawable.ic_download, R.drawable.ic_view_group_none);
     }
 
     private static int groupLabel(HomeView.Group group) {
-        return group == HomeView.Group.STORE ? R.string.home_view_group_store
-                : group == HomeView.Group.TYPE ? R.string.home_view_group_type
-                : group == HomeView.Group.COLLECTION ? R.string.home_view_group_collection
-                : group == HomeView.Group.INSTALLATION ? R.string.home_view_group_installation : R.string.home_view_group_none;
+        return byGroup(group, R.string.home_view_group_store, R.string.home_view_group_type,
+                R.string.home_view_group_collection, R.string.home_view_group_installation, R.string.home_view_group_none);
+    }
+
+    /** The value for {@code group}: one per kind, in the order Store, Type, Collection, Installation, None. */
+    private static int byGroup(HomeView.Group group, int store, int type, int collection, int installation, int none) {
+        return group == HomeView.Group.STORE ? store
+                : group == HomeView.Group.TYPE ? type
+                : group == HomeView.Group.COLLECTION ? collection
+                : group == HomeView.Group.INSTALLATION ? installation : none;
     }
 
     /** A heading in one of the sheet's columns, or in the sheet itself for null. */

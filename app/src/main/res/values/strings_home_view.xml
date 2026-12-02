@@ -35,4 +35,12 @@
     <string name="home_view_sort_playtime">Play time</string>
     <string name="home_view_order_ascending">Ascending</string>
     <string name="home_view_order_descending">Descending</string>
+    <!-- The TV View sheet's Order row: the way the chosen sort runs, in its own words. -->
+    <string name="home_view_order">Order</string>
+    <string name="home_view_order_a_z">A to Z</string>
+    <string name="home_view_order_z_a">Z to A</string>
+    <string name="home_view_order_oldest">Oldest first</string>
+    <string name="home_view_order_newest">Newest first</string>
+    <string name="home_view_order_least">Least played first</string>
+    <string name="home_view_order_most">Most played first</string>
 </resources>

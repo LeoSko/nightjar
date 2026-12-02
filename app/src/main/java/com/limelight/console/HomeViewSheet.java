@@ -2,6 +2,7 @@ package com.limelight.console;
 
 import android.app.Activity;
 import android.preference.PreferenceManager;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -10,6 +11,7 @@ import com.google.android.material.button.MaterialButton;
 import com.limelight.R;
 import com.limelight.ui.ActionSheet;
 import com.limelight.ui.GlassForm;
+import com.limelight.ui.MenuRow;
 import com.limelight.ui.ShellBar;
 
 import java.util.ArrayList;
@@ -17,6 +19,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -69,11 +73,109 @@ public final class HomeViewSheet {
                 : ActionSheet.under(activity, activity.getString(R.string.home_view),
                         activity.findViewById(R.id.console_view));
         viewSheet = sheet;
-        // A TV's panel hangs under View with no room below: its parts go in two columns so the whole sheet fits with
-        // nothing to scroll. Phones and tablets keep one column.
-        LinearLayout[] columns = television ? sheet.addColumns(2) : null;
-        LinearLayout left = columns == null ? null : columns[0];
-        LinearLayout right = columns == null ? null : columns[1];
+        if (television) {
+            addSettingRows(sheet, current, persist, model);
+        } else {
+            addToggleSections(sheet, current, persist, model);
+        }
+        sheet.setOnClosed(() -> {
+            viewSheet = null;
+            HomeView after = current.get();
+            if (!after.equals(before) && !activity.isFinishing() && !activity.isDestroyed()) {
+                after.save(PreferenceManager.getDefaultSharedPreferences(activity));
+                activity.recreate();
+            }
+        });
+        sheet.show();
+    }
+
+    /**
+     * A TV's sheet: one column of rows, each a setting's name and its value, as a TV's own settings show them. Left and
+     * right on the D-pad step the value, A steps it on. Order is a row of its own and names the way for the sort
+     * chosen ("A to Z", "Newest first").
+     */
+    private void addSettingRows(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
+                                HomeModel model) {
+        LinearLayout group = sheet.addRowGroup();
+        HomeView.Layout[] layouts = HomeView.Layout.values();
+        int[] layoutLabels = {R.string.home_view_layout_grid, R.string.home_view_layout_list,
+                R.string.home_view_layout_rows};
+        HomeView.Group[] groups = HomeView.offeredGroups(model.hasCollections(), model.hasInstallationSplit());
+        List<HomeView.Sort> sorts = offeredSorts(model.hasPlaytime());
+        HomeView.Order[] orders = HomeView.Order.values();
+        HomeView.Size[] sizes = HomeView.Size.values();
+        int[] sizeLabels = {R.string.home_view_size_small, R.string.home_view_size_medium,
+                R.string.home_view_size_large};
+        List<Runnable> shows = new ArrayList<>();
+        View[] sizeRow = new View[1];
+        Runnable refresh = () -> {
+            for (Runnable show : shows) show.run();
+            sizeRow[0].setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
+        };
+        shows.add(addCycleRow(sheet, group, R.string.home_view_layout, layouts.length,
+                () -> current.get().layout.ordinal(), at -> activity.getString(layoutLabels[at]),
+                at -> persist.accept(current.get().with(layouts[at])), refresh));
+        shows.add(addCycleRow(sheet, group, R.string.home_view_group, groups.length,
+                () -> Math.max(0, Arrays.asList(groups).indexOf(current.get().group)),
+                at -> activity.getString(groupLabel(groups[at])),
+                at -> persist.accept(current.get().with(groups[at])), refresh));
+        shows.add(addCycleRow(sheet, group, R.string.home_view_sort, sorts.size(),
+                () -> Math.max(0, sorts.indexOf(current.get().sort)),
+                at -> activity.getString(sortLabel(sorts.get(at))),
+                at -> persist.accept(current.get().with(sorts.get(at))), refresh));
+        shows.add(addCycleRow(sheet, group, R.string.home_view_order, orders.length,
+                () -> current.get().order.ordinal(),
+                at -> activity.getString(orderLabel(current.get().sort, orders[at])),
+                at -> persist.accept(current.get().with(orders[at])), refresh));
+        shows.add(addCycleRow(sheet, group, R.string.home_view_size, sizes.length,
+                () -> current.get().size.ordinal(), at -> activity.getString(sizeLabels[at]),
+                at -> persist.accept(current.get().with(sizes[at])), refresh));
+        sizeRow[0] = group.getChildAt(group.getChildCount() - 1);
+        refresh.run();
+        sheet.setFirstAction(group.getChildAt(0));
+    }
+
+    /**
+     * One row of the TV sheet, added to {@code group}: its name and value; A and right step to the next value, left to
+     * the one before, both round. Answers what shows the value again, which {@code refresh} runs for every row.
+     */
+    private static Runnable addCycleRow(ActionSheet sheet, LinearLayout group, int label, int count, IntSupplier at,
+                                        IntFunction<CharSequence> name, IntConsumer choose, Runnable refresh) {
+        MenuRow row = sheet.addStatusRow(group, sheet.getContext().getString(label), "");
+        IntConsumer step = by -> {
+            choose.accept(Math.floorMod(at.getAsInt() + by, count));
+            refresh.run();
+        };
+        row.setOnClickListener(v -> step.accept(1));
+        row.setOnKeyListener((v, code, event) -> {
+            int by = code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 0;
+            if (by == 0) return false;
+            if (event.getAction() == KeyEvent.ACTION_DOWN) step.accept(by);
+            return true;
+        });
+        return () -> row.setValue("‹  " + name.apply(at.getAsInt()) + "  ›");
+    }
+
+    /** The way the sort runs, in its own words: ascending is A to Z, oldest first, least played first. */
+    private static int orderLabel(HomeView.Sort sort, HomeView.Order order) {
+        boolean up = order == HomeView.Order.ASCENDING;
+        return sort == HomeView.Sort.TITLE ? (up ? R.string.home_view_order_a_z : R.string.home_view_order_z_a)
+                : sort == HomeView.Sort.LAST_PLAYED ? (up ? R.string.home_view_order_oldest : R.string.home_view_order_newest)
+                : up ? R.string.home_view_order_least : R.string.home_view_order_most;
+    }
+
+    /** Title and Last played, and Play time while some PC sends it, as Group by offers Collection only with collections. */
+    private static List<HomeView.Sort> offeredSorts(boolean playtime) {
+        List<HomeView.Sort> sorts = new ArrayList<>(Arrays.asList(HomeView.Sort.TITLE, HomeView.Sort.LAST_PLAYED));
+        if (playtime) sorts.add(HomeView.Sort.PLAYTIME);
+        return sorts;
+    }
+
+    /** Phones and tablets: a row of toggles per setting, in one column. */
+    private void addToggleSections(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
+                                   HomeModel model) {
+        LinearLayout left = null;
+        LinearLayout right = null;
         addSection(sheet, left, R.string.home_view_layout);
         // A list's lines have one size, so Size shows only for the covers' layouts.
         View[] sizeSection = new View[2];
@@ -107,15 +209,6 @@ public final class HomeViewSheet {
         for (View part : sizeSection) {
             part.setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         }
-        sheet.setOnClosed(() -> {
-            viewSheet = null;
-            HomeView after = current.get();
-            if (!after.equals(before) && !activity.isFinishing() && !activity.isDestroyed()) {
-                after.save(PreferenceManager.getDefaultSharedPreferences(activity));
-                activity.recreate();
-            }
-        });
-        sheet.show();
     }
 
     private static int groupIcon(HomeView.Group group) {
@@ -145,9 +238,7 @@ public final class HomeViewSheet {
      */
     public static void addSortChoices(Activity activity, ActionSheet sheet, ViewGroup column, Supplier<HomeView> current,
                                       Consumer<HomeView> setView, boolean playtime) {
-        // Play time only while some PC sends it, as Group by offers Collection only with collections.
-        List<HomeView.Sort> sorts = new ArrayList<>(Arrays.asList(HomeView.Sort.TITLE, HomeView.Sort.LAST_PLAYED));
-        if (playtime) sorts.add(HomeView.Sort.PLAYTIME);
+        List<HomeView.Sort> sorts = offeredSorts(playtime);
         LinearLayout row = sheet.addToggleRow(column);
         MaterialButton[] toggles = new MaterialButton[sorts.size()];
         Runnable mark = () -> {

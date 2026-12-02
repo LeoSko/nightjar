@@ -32,11 +32,12 @@
     <string name="home_view_sort_playtime">Tempo di gioco</string>
     <string name="home_view_order_ascending">Crescente</string>
     <string name="home_view_order_descending">Decrescente</string>
-    <string name="home_view_order">Ordine</string>
     <string name="home_view_order_a_z">Dalla A alla Z</string>
     <string name="home_view_order_z_a">Dalla Z alla A</string>
-    <string name="home_view_order_oldest">Prima i meno recenti</string>
-    <string name="home_view_order_newest">Prima i più recenti</string>
-    <string name="home_view_order_least">Prima i meno giocati</string>
-    <string name="home_view_order_most">Prima i più giocati</string>
+    <string name="home_view_order_oldest">Meno recenti</string>
+    <string name="home_view_order_newest">Recenti</string>
+    <string name="home_view_order_least">Meno giocati</string>
+    <string name="home_view_order_most">Più giocati</string>
+    <string name="home_view_section_appearance">Aspetto</string>
+    <string name="home_view_section_sorting">Ordinamento</string>
 </resources>

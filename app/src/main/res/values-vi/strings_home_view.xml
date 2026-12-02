@@ -30,11 +30,12 @@
     <string name="home_view_sort_playtime">Thời gian chơi</string>
     <string name="home_view_order_ascending">Tăng dần</string>
     <string name="home_view_order_descending">Giảm dần</string>
-    <string name="home_view_order">Thứ tự</string>
     <string name="home_view_order_a_z">A đến Z</string>
     <string name="home_view_order_z_a">Z đến A</string>
-    <string name="home_view_order_oldest">Cũ nhất trước</string>
-    <string name="home_view_order_newest">Mới nhất trước</string>
-    <string name="home_view_order_least">Chơi ít nhất trước</string>
-    <string name="home_view_order_most">Chơi nhiều nhất trước</string>
+    <string name="home_view_order_oldest">Cũ nhất</string>
+    <string name="home_view_order_newest">Gần đây</string>
+    <string name="home_view_order_least">Chơi ít nhất</string>
+    <string name="home_view_order_most">Chơi nhiều nhất</string>
+    <string name="home_view_section_appearance">Giao diện</string>
+    <string name="home_view_section_sorting">Sắp xếp</string>
 </resources>

@@ -2,10 +2,12 @@ package com.limelight.console;
 
 import android.app.Activity;
 import android.preference.PreferenceManager;
+import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.limelight.R;
@@ -97,16 +99,12 @@ public final class HomeViewSheet {
 
     /**
      * A TV's sheet: one row per setting, its name and then all its choices as a strip of pills, the chosen one filled.
-     * Left and right on the D-pad move the choice, A moves it on; up and down go to the next setting. Order names the
-     * way for the sort chosen ("A to Z", "Newest first").
+     * Left and right on the D-pad move the choice, A moves it on; up and down go to the next setting. The rows stand in
+     * two headed groups, how Home looks and how its games are sorted, so Down walks them in the order they are read.
+     * Sort by names each sort with its way ("A to Z", "Z to A", "Recent", "Oldest").
      */
     private void addSettingRows(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
                                 HomeModel model) {
-        // TV lists have no container: each row is its own surface, so its focus ring keeps the row's own corners.
-        LinearLayout group = sheet.addGroup();
-        // The panel keeps less room under its content than at its sides: pad the last row up to the same gap.
-        int ringWidth = activity.getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
-        group.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
         HomeView.Layout[] layouts = HomeView.Layout.values();
         HomeView.Group[] groups = HomeView.offeredGroups(model.hasCollections(), model.hasInstallationSplit());
         int[] groupIcons = new int[groups.length];
@@ -115,49 +113,73 @@ public final class HomeViewSheet {
             groupIcons[i] = groupIcon(groups[i]);
             groupLabels[i] = groupLabel(groups[i]);
         }
+        // Sort by holds the way too, as a grid: a column per sort, ascending on the first line (A to Z, Oldest, Least
+        // played) and descending under it, so one row names the whole order instead of a sort and a separate Order.
         List<HomeView.Sort> sorts = offeredSorts(model.hasPlaytime());
-        int[] sortIcons = new int[sorts.size()];
-        int[] sortLabels = new int[sorts.size()];
+        int sortCount = sorts.size();
+        HomeView.Order[] orders = {HomeView.Order.ASCENDING, HomeView.Order.DESCENDING};
+        int[] sortIcons = new int[sortCount * 2];
+        int[] sortLabels = new int[sortCount * 2];
         for (int i = 0; i < sortIcons.length; i++) {
-            sortIcons[i] = sortIcon(sorts.get(i));
-            sortLabels[i] = sortLabel(sorts.get(i));
+            HomeView.Sort sort = sorts.get(i % sortCount);
+            sortIcons[i] = sortIcon(sort);
+            sortLabels[i] = orderLabel(sort, orders[i / sortCount]);
         }
-        HomeView.Order[] orders = HomeView.Order.values();
-        int[] orderIcons = {R.drawable.ic_expand_less, R.drawable.ic_expand_more};
         HomeView.Size[] sizes = HomeView.Size.values();
         List<ChoiceRow> rows = new ArrayList<>();
-        View[] sizeRow = new View[1];
+        MenuRow[] sizeRow = new MenuRow[1];
         Runnable refresh = () -> {
-            // The strips start in one column, past the longest name.
+            // The strips start in one column, past the longest name of either group.
+            // A long name ("Группировать по") wraps at 15 spacings, so the choices keep their room.
             float names = 0;
             for (ChoiceRow row : rows) names = Math.max(names, row.row.getPaint().measureText(row.row.getText().toString()));
-            int start = Math.round(rows.get(0).row.getPaddingStart() + names + sheet.spacing() * 2);
-            // One text size for all rows: the widest strip sets it, down to three quarters of the full size.
+            int nameStart = rows.get(0).row.getPaddingStart();
+            int column = Math.round(Math.min(names, sheet.spacing() * 15));
+            int start = nameStart + column + sheet.spacing() * 2;
+            for (ChoiceRow row : rows) {
+                row.row.setPaddingRelative(nameStart, row.row.getPaddingTop(), row.row.getWidth() - nameStart - column,
+                        row.row.getPaddingBottom());
+            }
+            // A row whose choices take more than one line grows to hold them, a spacing clear above and below.
             int room = rows.get(0).row.getWidth() - start - sheet.spacing() * 2;
-            float scale = 1f;
-            for (ChoiceRow row : rows) scale = Math.min(scale, room / row.show(activity, start));
-            for (ChoiceRow row : rows) row.strip.setScale(Math.max(0.75f, scale));
+            for (ChoiceRow row : rows) {
+                int tall = Math.round(row.show(activity, start, room)) + sheet.spacing() * 2;
+                row.row.setMinHeight(Math.max(row.height, tall));
+                row.row.setMinimumHeight(Math.max(row.height, tall));
+            }
             sizeRow[0].setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         };
-        rows.add(addChoiceRow(sheet, group, R.string.home_view_layout, LAYOUT_ICONS,
+        sheet.setWide();
+        TextView appearance = sheet.addSection(R.string.home_view_section_appearance);
+        LinearLayout looks = sheet.addGroup();
+        rows.add(addChoiceRow(sheet, looks, R.string.home_view_layout, LAYOUT_ICONS,
                 () -> labels(LAYOUT_LABELS), () -> current.get().layout.ordinal(),
                 at -> persist.accept(current.get().with(layouts[at])), refresh));
-        rows.add(addChoiceRow(sheet, group, R.string.home_view_group, groupIcons, () -> labels(groupLabels),
+        rows.add(addChoiceRow(sheet, looks, R.string.home_view_size, SIZE_ICONS, () -> labels(SIZE_LABELS),
+                () -> current.get().size.ordinal(), at -> persist.accept(current.get().with(sizes[at])), refresh));
+        sizeRow[0] = rows.get(1).row;
+        TextView sorting = sheet.addSection(R.string.home_view_section_sorting);
+        LinearLayout order = sheet.addGroup();
+        rows.add(addChoiceRow(sheet, order, R.string.home_view_group, groupIcons, () -> labels(groupLabels),
                 () -> Math.max(0, Arrays.asList(groups).indexOf(current.get().group)),
                 at -> persist.accept(current.get().with(groups[at])), refresh));
-        rows.add(addChoiceRow(sheet, group, R.string.home_view_sort, sortIcons, () -> labels(sortLabels),
-                () -> Math.max(0, sorts.indexOf(current.get().sort)),
-                at -> persist.accept(current.get().with(sorts.get(at))), refresh));
-        rows.add(addChoiceRow(sheet, group, R.string.home_view_order, orderIcons,
-                () -> new CharSequence[] {activity.getString(orderLabel(current.get().sort, orders[0])),
-                        activity.getString(orderLabel(current.get().sort, orders[1]))},
-                () -> current.get().order.ordinal(), at -> persist.accept(current.get().with(orders[at])), refresh));
-        rows.add(addChoiceRow(sheet, group, R.string.home_view_size, SIZE_ICONS, () -> labels(SIZE_LABELS),
-                () -> current.get().size.ordinal(), at -> persist.accept(current.get().with(sizes[at])), refresh));
-        sizeRow[0] = group.getChildAt(group.getChildCount() - 1);
-        group.post(refresh);
-        sheet.setFirstAction(group.getChildAt(0));
-        sheet.alignHeadingWith((MenuRow) group.getChildAt(0));
+        rows.add(addChoiceRow(sheet, order, R.string.home_view_sort, sortIcons, () -> labels(sortLabels),
+                () -> Math.max(0, sorts.indexOf(current.get().sort))
+                        + (current.get().order == HomeView.Order.ASCENDING ? 0 : sortCount),
+                at -> persist.accept(current.get().with(sorts.get(at % sortCount)).with(orders[at / sortCount])), refresh));
+        rows.get(rows.size() - 1).columns = sortCount;
+        // Each heading starts where its rows' names do; the second stands a row's gap clear of the group above it.
+        MenuRow first = rows.get(0).row;
+        int nameStart = ((LinearLayout.LayoutParams) first.getLayoutParams()).getMarginStart() + first.getPaddingStart();
+        appearance.setPaddingRelative(nameStart, 0, nameStart, sheet.spacing() / 2);
+        sorting.setPaddingRelative(nameStart, sheet.spacing() * 2, nameStart, sheet.spacing() / 2);
+        // The panel keeps less room under its content than at its sides: pad the last row up to the same gap.
+        int ringWidth = activity.getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
+        order.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
+        for (ChoiceRow row : rows) row.row.setOnFocusChangeListener((v, focused) -> refresh.run());
+        order.post(refresh);
+        sheet.setFirstAction(first);
+        sheet.alignHeadingWith(first);
     }
 
     private CharSequence[] labels(int[] ids) {
@@ -180,8 +202,9 @@ public final class HomeViewSheet {
         int side = sheet.spacing() - ring / 2;
         // Rows close together, as a TV list's: only the room for the focus ring between them.
         ((LinearLayout.LayoutParams) row.getLayoutParams()).setMargins(side, ring, side, ring);
-        // A one-line TV list item is 48dp high, its focus room included.
-        int height = Math.round(48 * row.getResources().getDisplayMetrics().density) - 2 * ring;
+        // Read from the sofa: Android TV's 18sp body text and a 56dp row, its focus room included.
+        row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        int height = Math.round(56 * row.getResources().getDisplayMetrics().density) - 2 * ring;
         row.setMinHeight(height);
         row.setMinimumHeight(height);
         IntConsumer step = by -> {
@@ -205,23 +228,29 @@ public final class HomeViewSheet {
         private final Supplier<CharSequence[]> labels;
         private final IntSupplier at;
 
-        ChoiceStrip strip;
+        /** The row's height with its choices in one line. */
+        final int height;
+        /** Choices to a line, as a grid; 0 lets them flow. */
+        int columns;
 
         ChoiceRow(MenuRow row, int[] icons, Supplier<CharSequence[]> labels, IntSupplier at) {
             this.row = row;
+            height = row.getMinHeight();
             this.icons = icons;
             this.labels = labels;
             this.at = at;
         }
 
-        /** Draws the choices from {@code start}; answers their width at full size. */
-        float show(Activity activity, int start) {
+        /** Draws the choices from {@code start}; answers how tall they stand in {@code room}. */
+        float show(Activity activity, int start, int room) {
             CharSequence[] words = labels.get();
             int now = at.getAsInt();
-            strip = new ChoiceStrip(activity, icons, words, now);
+            // The choices in TV's 16sp label size, under the 18sp names.
+            float size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16, activity.getResources().getDisplayMetrics());
+            ChoiceStrip strip = new ChoiceStrip(activity, icons, words, now, size, row.hasFocus(), columns);
             row.setStrip(strip, start);
             row.setContentDescription(row.getText() + ", " + words[now]);
-            return strip.fullWidth();
+            return strip.height(room);
         }
     }
 

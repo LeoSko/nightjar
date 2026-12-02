@@ -33,11 +33,12 @@
     <string name="home_view_sort_playtime">Время в игре</string>
     <string name="home_view_order_ascending">По возрастанию</string>
     <string name="home_view_order_descending">По убыванию</string>
-    <string name="home_view_order">Порядок</string>
     <string name="home_view_order_a_z">От А до Я</string>
     <string name="home_view_order_z_a">От Я до А</string>
-    <string name="home_view_order_oldest">Сначала старые</string>
-    <string name="home_view_order_newest">Сначала новые</string>
-    <string name="home_view_order_least">Сначала меньше наиграно</string>
-    <string name="home_view_order_most">Сначала больше наиграно</string>
+    <string name="home_view_order_oldest">Давние</string>
+    <string name="home_view_order_newest">Недавние</string>
+    <string name="home_view_order_least">Меньше наиграно</string>
+    <string name="home_view_order_most">Больше наиграно</string>
+    <string name="home_view_section_appearance">Оформление</string>
+    <string name="home_view_section_sorting">Сортировка</string>
 </resources>

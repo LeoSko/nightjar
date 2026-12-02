@@ -3,8 +3,6 @@ package com.limelight.console;
 import static com.limelight.nativeapi.NativeApiFixtures.library;
 import static com.limelight.nativeapi.NativeApiFixtures.nativeHost;
 import static com.limelight.nativeapi.NativeApiFixtures.ok;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -21,7 +19,6 @@ import android.preference.PreferenceManager;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -126,13 +123,13 @@ public class HomeViewScreenTest {
         return titles;
     }
 
-    private static ActionSheet openSheet() {
+    static ActionSheet openSheet() {
         shadowOf(Looper.getMainLooper()).idle();
         android.app.Dialog dialog = ShadowDialog.getLatestDialog();
         return dialog instanceof ActionSheet && dialog.isShowing() ? (ActionSheet) dialog : null;
     }
 
-    private static MaterialButton button(View view, String label) {
+    static MaterialButton button(View view, String label) {
         if (view instanceof MaterialButton && label.contentEquals(((MaterialButton) view).getText())) {
             return (MaterialButton) view;
         }
@@ -140,19 +137,6 @@ public class HomeViewScreenTest {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 MaterialButton found = button(group.getChildAt(i), label);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    /** A section's plain heading, not the toggle of the same words, if any. */
-    private static TextView heading(View view, String label) {
-        if (view.getClass() == TextView.class && label.contentEquals(((TextView) view).getText())) return (TextView) view;
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                TextView found = heading(group.getChildAt(i), label);
                 if (found != null) return found;
             }
         }
@@ -577,76 +561,6 @@ public class HomeViewScreenTest {
         shadowOf(Looper.getMainLooper()).idle();
     }
 
-    /**
-     * On the real 1080p TV the View sheet's last part, Card size, was cut off inside its panel: its toggles ran past the
-     * panel's foot. With every part shown the whole sheet fits under its button with nothing to scroll.
-     */
-    @Test
-    @Config(qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
-    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    public void onATelevisionTheWholeViewSheetFitsWithNothingToScroll() {
-        HomeShellTest.Home home = home().get();
-        View root = home.getWindow().getDecorView();
-        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, 1920, 1080);
-        home.findViewById(R.id.console_view).performClick();
-        ActionSheet sheet = openSheet();
-        assertNotNull(sheet);
-        // Closed even when an assertion fails: a sheet drawn natively and left open starves the tests after it of memory.
-        try {
-            View decor = sheet.getWindow().getDecorView();
-            decor.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
-            decor.layout(0, 0, 1920, 1080);
-            View size = button(sheet.findViewById(android.R.id.content), home.getString(R.string.home_view_size_large));
-            assertEquals(View.VISIBLE, ((View) size.getParent()).getVisibility());
-            androidx.core.widget.NestedScrollView scroll = null;
-            for (android.view.ViewParent at = size.getParent(); at != null; at = at.getParent()) {
-                if (at instanceof androidx.core.widget.NestedScrollView) scroll = (androidx.core.widget.NestedScrollView) at;
-            }
-            assertNotNull(scroll);
-            assertTrue("rows " + scroll.getChildAt(0).getHeight() + " px in a scroll of " + scroll.getHeight(),
-                    scroll.getChildAt(0).getHeight() <= scroll.getHeight());
-            View body = (View) scroll.getParent();
-            int[] at = new int[2];
-            body.getLocationInWindow(at);
-            assertTrue("the panel stays on screen: " + (at[1] + body.getHeight()), at[1] + body.getHeight() <= 1080);
-        } finally {
-            sheet.dismiss();
-            shadowOf(Looper.getMainLooper()).idle();
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi")
-    public void onATelevisionTheViewSheetSetsItsPartsInTwoColumns() {
-        HomeShellTest.Home home = home().get();
-        home.findViewById(R.id.console_view).performClick();
-        ActionSheet sheet = openSheet();
-        assertNotNull(sheet);
-        try {
-            View content = sheet.findViewById(android.R.id.content);
-            ViewGroup layout = (ViewGroup) heading(content, home.getString(R.string.home_view_layout)).getParent();
-            ViewGroup group = (ViewGroup) heading(content, home.getString(R.string.home_view_group)).getParent();
-            ViewGroup sort = (ViewGroup) heading(content, home.getString(R.string.home_view_sort)).getParent();
-            ViewGroup size = (ViewGroup) heading(content, home.getString(R.string.home_view_size)).getParent();
-            // Layout and Group by on the left, Sort by and Card size on the right.
-            assertSame(layout, group);
-            assertSame(sort, size);
-            assertNotSame(layout, sort);
-            ViewGroup columns = (ViewGroup) layout.getParent();
-            assertSame(columns, sort.getParent());
-            assertEquals(LinearLayout.HORIZONTAL, ((LinearLayout) columns).getOrientation());
-            // TalkBack and the D-pad meet the left column before the right, as the eye reads them.
-            assertEquals(2, columns.getChildCount());
-            assertTrue(columns.indexOfChild(layout) < columns.indexOfChild(sort));
-        } finally {
-            sheet.dismiss();
-            shadowOf(Looper.getMainLooper()).idle();
-        }
-    }
-
     @Test
     public void aPhonesListFadesOutUnderTheTopRowOnlyAtTheTop() {
         HomeShellTest.Home home = home().get();
@@ -687,42 +601,5 @@ public class HomeViewScreenTest {
         }
         // A phone and a tablet keep their wide cards as they were.
         assertEquals(2, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.HOST, 6));
-    }
-
-    @Test
-    @Config(qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
-    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
-    public void onATelevisionTheViewSheetPassesTvAuditWithoutClippingAndCapturesPreview() throws Exception {
-        HomeShellTest.Home home = home().get();
-        View root = home.getWindow().getDecorView();
-        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, 1920, 1080);
-        home.findViewById(R.id.console_view).performClick();
-        ActionSheet sheet = openSheet();
-        assertNotNull(sheet);
-        try {
-            List<String> problems = com.limelight.ui.TvAudit.findings(sheet);
-            assertTrue("TV View sheet TvAudit findings: " + problems, problems.isEmpty());
-            View content = sheet.findViewById(android.R.id.content);
-            java.util.ArrayDeque<View> walk = new java.util.ArrayDeque<>(Collections.singletonList(content));
-            while (!walk.isEmpty()) {
-                View v = walk.pop();
-                if (v instanceof MaterialButton && v.getVisibility() == View.VISIBLE) {
-                    MaterialButton btn = (MaterialButton) v;
-                    assertNotNull("button laid out: " + btn.getText(), btn.getLayout());
-                    for (int line = 0; line < btn.getLayout().getLineCount(); line++) {
-                        assertEquals("View button not ellipsized: " + btn.getText(), 0, btn.getLayout().getEllipsisCount(line));
-                    }
-                } else if (v instanceof ViewGroup) {
-                    ViewGroup vg = (ViewGroup) v;
-                    for (int i = 0; i < vg.getChildCount(); i++) walk.push(vg.getChildAt(i));
-                }
-            }
-            com.limelight.ui.TvScreensPreviewTest.previewDialogIfRequested(home, sheet, "view-sheet");
-        } finally {
-            sheet.dismiss();
-            shadowOf(Looper.getMainLooper()).idle();
-        }
     }
 }

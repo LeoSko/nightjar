@@ -403,6 +403,11 @@ public final class ActionSheet extends BottomSheetDialog {
         return ActionSheetRows.addColumns(content, getContext(), count);
     }
 
+    /** A panel as wide as one with two columns, for rows that set a name beside every one of its choices. */
+    public void setWide() {
+        if (frame != null) frame.setColumns(2);
+    }
+
     /** A toggle in {@code row}, filled while on. A click flips {@code isChecked()} before its listener runs. */
     public MaterialButton addToggle(LinearLayout row, int icon, CharSequence label, boolean checked) {
         MaterialButton button = ActionSheetRows.addToggle(getContext(), row, icon, label, checked,

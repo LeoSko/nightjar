@@ -30,11 +30,12 @@
     <string name="home_view_sort_playtime">遊戲時數</string>
     <string name="home_view_order_ascending">遞增</string>
     <string name="home_view_order_descending">遞減</string>
-    <string name="home_view_order">順序</string>
     <string name="home_view_order_a_z">A 到 Z</string>
     <string name="home_view_order_z_a">Z 到 A</string>
-    <string name="home_view_order_oldest">最舊的在前</string>
-    <string name="home_view_order_newest">最新的在前</string>
-    <string name="home_view_order_least">遊玩最少的在前</string>
-    <string name="home_view_order_most">遊玩最多的在前</string>
+    <string name="home_view_order_oldest">最舊</string>
+    <string name="home_view_order_newest">最近</string>
+    <string name="home_view_order_least">遊玩最少</string>
+    <string name="home_view_order_most">遊玩最多</string>
+    <string name="home_view_section_appearance">外觀</string>
+    <string name="home_view_section_sorting">排序</string>
 </resources>

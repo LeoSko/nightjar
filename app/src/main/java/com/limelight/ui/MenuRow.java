@@ -21,6 +21,9 @@ public final class MenuRow extends MaterialButton {
     private final int chevronSize;
     private final int gap;
     private CharSequence value;
+    private boolean spinner;
+    private Drawable valueIcon;
+    private float valueColumn;
     private final Paint capPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.RectF capBox = new android.graphics.RectF();
     private String hotkey;
@@ -115,11 +118,32 @@ public final class MenuRow extends MaterialButton {
         invalidate();
     }
 
-    /** Shows the value as the row's choice: the label's size, bold, in the accent colour, so a TV reads it from the sofa. */
-    public void emphasizeValue() {
+    /**
+     * Makes the row a spinner: the value at the label's size, bold, in the accent colour, after a left arrow, with the
+     * chevron as the right arrow, so a TV reads the choice from the sofa and D-pad left and right look like the way.
+     */
+    public void showAsSpinner() {
+        spinner = true;
         valuePaint.setTextSize(getTextSize());
         valuePaint.setFakeBoldText(true);
         valuePaint.setColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary));
+        invalidate();
+    }
+
+    /** How wide {@code text} is as this row's value. */
+    public float measureValue(CharSequence text) {
+        return valuePaint.measureText(text, 0, text.length());
+    }
+
+    /** Starts the value this far before its end, so the values of rows that share the width line up; 0: at its end. */
+    public void setValueColumn(float width) {
+        valueColumn = width;
+        invalidate();
+    }
+
+    /** A picture of the value, drawn before it in the value's colour; 0 for none. */
+    public void setValueIcon(int icon) {
+        valueIcon = icon == 0 ? null : AppCompatResources.getDrawable(getContext(), icon).mutate();
         invalidate();
     }
 
@@ -164,12 +188,31 @@ public final class MenuRow extends MaterialButton {
         } else {
             label = getPaint().measureText(getText().toString());
         }
-        float room = getWidth() - 2f * inset - chevronSize - gap - cap - gap * 2 - label - gap * 2;
+        Paint.FontMetrics metrics = valuePaint.getFontMetrics();
+        int iconSize = valueIcon == null ? 0 : Math.round(-metrics.ascent);
+        String arrow = spinner ? "‹" : "";
+        float arrowWidth = valuePaint.measureText(arrow);
+        float lead = (iconSize > 0 ? iconSize + gap : 0) + (spinner ? arrowWidth + gap * 1.5f : 0);
+        float room = getWidth() - 2f * inset - chevronSize - gap - cap - gap * 2 - label - gap * 2 - lead;
         if (room <= 0) return;
         CharSequence fitted = TextUtils.ellipsize(value, valuePaint, room, TextUtils.TruncateAt.END);
         float width = valuePaint.measureText(fitted, 0, fitted.length());
-        float x = rtl ? inset + chevronSize + gap + cap : getWidth() - inset - chevronSize - gap - cap - width;
-        Paint.FontMetrics metrics = valuePaint.getFontMetrics();
-        canvas.drawText(fitted, 0, fitted.length(), x, getHeight() / 2f - (metrics.ascent + metrics.descent) / 2f, valuePaint);
+        float column = Math.max(valueColumn, width);
+        float x = rtl ? inset + chevronSize + gap + cap + column - width : getWidth() - inset - chevronSize - gap - cap - column;
+        // On the label's baseline, so name and value read as one line.
+        float baseline = spinner ? getBaseline() : getHeight() / 2f - (metrics.ascent + metrics.descent) / 2f;
+        canvas.drawText(fitted, 0, fitted.length(), x, baseline, valuePaint);
+        float before = rtl ? x + width + gap : x - gap;
+        if (valueIcon != null) {
+            int left = Math.round(rtl ? before : before - iconSize);
+            int iconTop = Math.round(baseline + (metrics.ascent + metrics.descent) / 2f - iconSize / 2f);
+            valueIcon.setTint(valuePaint.getColor());
+            valueIcon.setBounds(left, iconTop, left + iconSize, iconTop + iconSize);
+            valueIcon.draw(canvas);
+            before = rtl ? before + iconSize + gap : before - iconSize - gap;
+        }
+        if (spinner) {
+            canvas.drawText(arrow, rtl ? before + gap / 2f : before - gap / 2f - arrowWidth, baseline, valuePaint);
+        }
     }
 }

@@ -6,6 +6,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.limelight.R;
@@ -21,6 +22,7 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -28,6 +30,13 @@ import java.util.function.Supplier;
  * sheet closes so trying several choices costs a single rebuild.
  */
 public final class HomeViewSheet {
+    private static final int[] LAYOUT_ICONS = {R.drawable.ic_library, R.drawable.ic_view_list, R.drawable.ic_view_rows};
+    private static final int[] LAYOUT_LABELS = {R.string.home_view_layout_grid, R.string.home_view_layout_list,
+            R.string.home_view_layout_rows};
+    private static final int[] SIZE_ICONS = {R.drawable.ic_view_size_small, R.drawable.ic_view_size_medium,
+            R.drawable.ic_view_size_large};
+    private static final int[] SIZE_LABELS = {R.string.home_view_size_small, R.string.home_view_size_medium,
+            R.string.home_view_size_large};
     private final Activity activity;
     private ActionSheet viewSheet;
 
@@ -102,57 +111,65 @@ public final class HomeViewSheet {
         int ringWidth = activity.getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
         group.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
         HomeView.Layout[] layouts = HomeView.Layout.values();
-        int[] layoutLabels = {R.string.home_view_layout_grid, R.string.home_view_layout_list,
-                R.string.home_view_layout_rows};
         HomeView.Group[] groups = HomeView.offeredGroups(model.hasCollections(), model.hasInstallationSplit());
         List<HomeView.Sort> sorts = offeredSorts(model.hasPlaytime());
         HomeView.Order[] orders = HomeView.Order.values();
         HomeView.Size[] sizes = HomeView.Size.values();
-        int[] sizeLabels = {R.string.home_view_size_small, R.string.home_view_size_medium,
-                R.string.home_view_size_large};
-        List<Runnable> shows = new ArrayList<>();
+        List<CycleRow> rows = new ArrayList<>();
         View[] sizeRow = new View[1];
         Runnable refresh = () -> {
-            for (Runnable show : shows) show.run();
+            float column = 0;
+            for (CycleRow row : rows) {
+                row.show();
+                column = Math.max(column, row.widest());
+            }
+            for (CycleRow row : rows) row.row.setValueColumn(column);
             sizeRow[0].setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         };
-        shows.add(addCycleRow(sheet, group, R.string.home_view_layout, layouts.length,
-                () -> current.get().layout.ordinal(), at -> activity.getString(layoutLabels[at]),
+        rows.add(addCycleRow(sheet, group, R.string.home_view_layout, layouts.length,
+                () -> current.get().layout.ordinal(), at -> LAYOUT_ICONS[at], at -> activity.getString(LAYOUT_LABELS[at]),
                 at -> persist.accept(current.get().with(layouts[at])), refresh));
-        shows.add(addCycleRow(sheet, group, R.string.home_view_group, groups.length,
+        rows.add(addCycleRow(sheet, group, R.string.home_view_group, groups.length,
                 () -> Math.max(0, Arrays.asList(groups).indexOf(current.get().group)),
-                at -> activity.getString(groupLabel(groups[at])),
+                at -> groupIcon(groups[at]), at -> activity.getString(groupLabel(groups[at])),
                 at -> persist.accept(current.get().with(groups[at])), refresh));
-        shows.add(addCycleRow(sheet, group, R.string.home_view_sort, sorts.size(),
+        rows.add(addCycleRow(sheet, group, R.string.home_view_sort, sorts.size(),
                 () -> Math.max(0, sorts.indexOf(current.get().sort)),
-                at -> activity.getString(sortLabel(sorts.get(at))),
+                at -> sortIcon(sorts.get(at)), at -> activity.getString(sortLabel(sorts.get(at))),
                 at -> persist.accept(current.get().with(sorts.get(at))), refresh));
-        shows.add(addCycleRow(sheet, group, R.string.home_view_order, orders.length,
+        rows.add(addCycleRow(sheet, group, R.string.home_view_order, orders.length,
                 () -> current.get().order.ordinal(),
+                at -> orders[at] == HomeView.Order.ASCENDING ? R.drawable.ic_expand_less : R.drawable.ic_expand_more,
                 at -> activity.getString(orderLabel(current.get().sort, orders[at])),
                 at -> persist.accept(current.get().with(orders[at])), refresh));
-        shows.add(addCycleRow(sheet, group, R.string.home_view_size, sizes.length,
-                () -> current.get().size.ordinal(), at -> activity.getString(sizeLabels[at]),
+        rows.add(addCycleRow(sheet, group, R.string.home_view_size, sizes.length,
+                () -> current.get().size.ordinal(), at -> SIZE_ICONS[at], at -> activity.getString(SIZE_LABELS[at]),
                 at -> persist.accept(current.get().with(sizes[at])), refresh));
         sizeRow[0] = group.getChildAt(group.getChildCount() - 1);
         refresh.run();
         sheet.setFirstAction(group.getChildAt(0));
+        alignTitleWith(sheet, (MenuRow) group.getChildAt(0));
     }
 
     /**
      * One row of the TV sheet, added to {@code group}: its name and value; A and right step to the next value, left to
-     * the one before, both round. Answers what shows the value again, which {@code refresh} runs for every row.
+     * the one before, both round. {@code refresh} shows every row's value again after a step.
      */
-    private static Runnable addCycleRow(ActionSheet sheet, LinearLayout group, int label, int count, IntSupplier at,
-                                        IntFunction<CharSequence> name, IntConsumer choose, Runnable refresh) {
+    private static CycleRow addCycleRow(ActionSheet sheet, LinearLayout group, int label, int count, IntSupplier at,
+                                        IntUnaryOperator icon, IntFunction<CharSequence> name, IntConsumer choose,
+                                        Runnable refresh) {
         MenuRow row = sheet.addStatusRow(group, sheet.getContext().getString(label), "");
-        row.emphasizeValue();
+        row.showAsSpinner();
         // The sheet's content starts one spacing before the heading; the focus ring's stroke is centred half a ring
         // inside the row. Inset by the difference, the ring's outer edge lines up with the heading and Close.
         int ring = sheet.getContext().getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
         int side = sheet.spacing() - ring / 2;
-        int half = sheet.spacing() / 2;
-        ((LinearLayout.LayoutParams) row.getLayoutParams()).setMargins(side, half, side, half);
+        // Rows close together, as a TV list's: only the room for the focus ring between them.
+        ((LinearLayout.LayoutParams) row.getLayoutParams()).setMargins(side, ring, side, ring);
+        // A one-line TV list item is 48dp high, its focus room included.
+        int height = Math.round(48 * row.getResources().getDisplayMetrics().density) - 2 * ring;
+        row.setMinHeight(height);
+        row.setMinimumHeight(height);
         IntConsumer step = by -> {
             choose.accept(Math.floorMod(at.getAsInt() + by, count));
             refresh.run();
@@ -164,8 +181,67 @@ public final class HomeViewSheet {
             if (event.getAction() == KeyEvent.ACTION_DOWN) step.accept(by);
             return true;
         });
-        // The row's own chevron is the right arrow: the value reads as a spinner, ‹ Grid >.
-        return () -> row.setValue("‹  " + name.apply(at.getAsInt()));
+        return new CycleRow(row, count, at, icon, name);
+    }
+
+    /** A row of the TV sheet with its setting's values: it shows the chosen one and knows its widest. */
+    private static final class CycleRow {
+        final MenuRow row;
+        private final int count;
+        private final IntSupplier at;
+        private final IntUnaryOperator icon;
+        private final IntFunction<CharSequence> name;
+
+        CycleRow(MenuRow row, int count, IntSupplier at, IntUnaryOperator icon, IntFunction<CharSequence> name) {
+            this.row = row;
+            this.count = count;
+            this.at = at;
+            this.icon = icon;
+            this.name = name;
+        }
+
+        void show() {
+            int now = at.getAsInt();
+            row.setValue(name.apply(now));
+            row.setValueIcon(icon.applyAsInt(now));
+        }
+
+        /** The widest of its values as shown now, so all rows' values can start in one column. */
+        float widest() {
+            float widest = 0;
+            for (int i = 0; i < count; i++) widest = Math.max(widest, row.measureValue(name.apply(i)));
+            return widest;
+        }
+    }
+
+    /**
+     * Once laid out, moves the sheet's title to start where {@code row}'s name starts, so the names line up under it as
+     * a TV list's do. The title is the sheet's text that reads "View".
+     */
+    private void alignTitleWith(ActionSheet sheet, MenuRow row) {
+        row.post(() -> {
+            TextView title = findText(sheet.getWindow().getDecorView(), activity.getString(R.string.home_view));
+            if (title == null) return;
+            int[] name = new int[2];
+            int[] at = new int[2];
+            row.getLocationInWindow(name);
+            title.getLocationInWindow(at);
+            float start = at[0] - title.getTranslationX() + title.getTotalPaddingLeft();
+            title.setTranslationX(name[0] + row.getTotalPaddingLeft() - start);
+        });
+    }
+
+    private static TextView findText(View view, String text) {
+        if (view instanceof TextView && !(view instanceof MenuRow) && text.contentEquals(((TextView) view).getText())) {
+            return (TextView) view;
+        }
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup parent = (ViewGroup) view;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            TextView found = findText(parent.getChildAt(i), text);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** The way the sort runs, in its own words: ascending is A to Z, oldest first, least played first. */
@@ -191,9 +267,7 @@ public final class HomeViewSheet {
         addSection(sheet, left, R.string.home_view_layout);
         // A list's lines have one size, so Size shows only for the covers' layouts.
         View[] sizeSection = new View[2];
-        addChoices(sheet, left, new int[] {R.drawable.ic_library, R.drawable.ic_view_list, R.drawable.ic_view_rows},
-                new int[] {R.string.home_view_layout_grid, R.string.home_view_layout_list, R.string.home_view_layout_rows},
-                current.get().layout.ordinal(), at -> {
+        addChoices(sheet, left, LAYOUT_ICONS, LAYOUT_LABELS, current.get().layout.ordinal(), at -> {
                     HomeView next = current.get().with(HomeView.Layout.values()[at]);
                     persist.accept(next);
                     for (View part : sizeSection) {
@@ -214,10 +288,7 @@ public final class HomeViewSheet {
         addSection(sheet, right, R.string.home_view_sort);
         addSortChoices(activity, sheet, right, current, persist, model.hasPlaytime());
         sizeSection[0] = addSection(sheet, right, R.string.home_view_size);
-        sizeSection[1] = addChoices(sheet, right,
-                new int[] {R.drawable.ic_view_size_small, R.drawable.ic_view_size_medium, R.drawable.ic_view_size_large},
-                new int[] {R.string.home_view_size_small, R.string.home_view_size_medium, R.string.home_view_size_large},
-                current.get().size.ordinal(), at -> persist.accept(current.get().with(HomeView.Size.values()[at])));
+        sizeSection[1] = addChoices(sheet, right, SIZE_ICONS, SIZE_LABELS, current.get().size.ordinal(), at -> persist.accept(current.get().with(HomeView.Size.values()[at])));
         for (View part : sizeSection) {
             part.setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         }

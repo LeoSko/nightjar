@@ -313,6 +313,18 @@ public final class ActionSheet extends BottomSheetDialog {
         return heading.getText();
     }
 
+    /** Moves the title, once laid out, to start where {@code text}'s words start, as a list's names line up under it. */
+    public void alignHeadingWith(TextView text) {
+        text.post(() -> {
+            int[] words = new int[2];
+            int[] title = new int[2];
+            text.getLocationInWindow(words);
+            heading.getLocationInWindow(title);
+            float start = title[0] - heading.getTranslationX() + heading.getTotalPaddingLeft();
+            heading.setTranslationX(words[0] + text.getTotalPaddingLeft() - start);
+        });
+    }
+
     /** The line under the title; gone while there is none. */
     public TextView subtitle() {
         return subtitle;

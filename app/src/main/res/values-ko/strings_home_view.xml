@@ -30,4 +30,11 @@
     <string name="home_view_sort_playtime">플레이 시간</string>
     <string name="home_view_order_ascending">오름차순</string>
     <string name="home_view_order_descending">내림차순</string>
+    <string name="home_view_order">순서</string>
+    <string name="home_view_order_a_z">A→Z</string>
+    <string name="home_view_order_z_a">Z→A</string>
+    <string name="home_view_order_oldest">오래된 순</string>
+    <string name="home_view_order_newest">최신 순</string>
+    <string name="home_view_order_least">적게 플레이한 순</string>
+    <string name="home_view_order_most">많이 플레이한 순</string>
 </resources>

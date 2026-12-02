@@ -6,7 +6,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.limelight.R;
@@ -148,7 +147,7 @@ public final class HomeViewSheet {
         sizeRow[0] = group.getChildAt(group.getChildCount() - 1);
         refresh.run();
         sheet.setFirstAction(group.getChildAt(0));
-        alignTitleWith(sheet, (MenuRow) group.getChildAt(0));
+        sheet.alignHeadingWith((MenuRow) group.getChildAt(0));
     }
 
     /**
@@ -212,36 +211,6 @@ public final class HomeViewSheet {
             for (int i = 0; i < count; i++) widest = Math.max(widest, row.measureValue(name.apply(i)));
             return widest;
         }
-    }
-
-    /**
-     * Once laid out, moves the sheet's title to start where {@code row}'s name starts, so the names line up under it as
-     * a TV list's do. The title is the sheet's text that reads "View".
-     */
-    private void alignTitleWith(ActionSheet sheet, MenuRow row) {
-        row.post(() -> {
-            TextView title = findText(sheet.getWindow().getDecorView(), activity.getString(R.string.home_view));
-            if (title == null) return;
-            int[] name = new int[2];
-            int[] at = new int[2];
-            row.getLocationInWindow(name);
-            title.getLocationInWindow(at);
-            float start = at[0] - title.getTranslationX() + title.getTotalPaddingLeft();
-            title.setTranslationX(name[0] + row.getTotalPaddingLeft() - start);
-        });
-    }
-
-    private static TextView findText(View view, String text) {
-        if (view instanceof TextView && !(view instanceof MenuRow) && text.contentEquals(((TextView) view).getText())) {
-            return (TextView) view;
-        }
-        if (!(view instanceof ViewGroup)) return null;
-        ViewGroup parent = (ViewGroup) view;
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            TextView found = findText(parent.getChildAt(i), text);
-            if (found != null) return found;
-        }
-        return null;
     }
 
     /** The way the sort runs, in its own words: ascending is A to Z, oldest first, least played first. */

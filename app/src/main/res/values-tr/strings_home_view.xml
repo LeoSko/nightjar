@@ -31,4 +31,11 @@
     <string name="home_view_sort_playtime">Oynama süresi</string>
     <string name="home_view_order_ascending">Artan</string>
     <string name="home_view_order_descending">Azalan</string>
+    <string name="home_view_order">Sıra</string>
+    <string name="home_view_order_a_z">A\'dan Z\'ye</string>
+    <string name="home_view_order_z_a">Z\'den A\'ya</string>
+    <string name="home_view_order_oldest">Önce en eski</string>
+    <string name="home_view_order_newest">Önce en yeni</string>
+    <string name="home_view_order_least">Önce en az oynanan</string>
+    <string name="home_view_order_most">Önce en çok oynanan</string>
 </resources>

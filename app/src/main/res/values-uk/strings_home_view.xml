@@ -33,4 +33,11 @@
     <string name="home_view_sort_playtime">Час у грі</string>
     <string name="home_view_order_ascending">За зростанням</string>
     <string name="home_view_order_descending">За спаданням</string>
+    <string name="home_view_order">Порядок</string>
+    <string name="home_view_order_a_z">Від А до Я</string>
+    <string name="home_view_order_z_a">Від Я до А</string>
+    <string name="home_view_order_oldest">Спочатку старі</string>
+    <string name="home_view_order_newest">Спочатку нові</string>
+    <string name="home_view_order_least">Спочатку менше награно</string>
+    <string name="home_view_order_most">Спочатку більше награно</string>
 </resources>

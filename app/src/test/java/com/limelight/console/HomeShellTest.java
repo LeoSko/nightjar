@@ -231,7 +231,7 @@ public class HomeShellTest extends HomeShellCase {
 
     @Test public void onDestroyClosesPairingWatchHandle() {
         ActivityController<Home> controller = home();
-        long tracker = ReflectionHelpers.getField(ReflectionHelpers.getField(controller.get(), "pairingWatch"), "tracker");
+        long tracker = ReflectionHelpers.getField(ReflectionHelpers.getField(ReflectionHelpers.getField(controller.get(), "notices"), "pairingWatch"), "tracker");
         assertTrue(tracker > 0);
         controller.pause().stop().destroy();
         assertEquals(0, NightjarPolicyJni.pairingWatchBeginPoll(tracker, 10_000, true));

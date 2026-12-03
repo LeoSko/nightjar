@@ -47,10 +47,10 @@ final class HomeHero {
 
     enum Source { CONTINUE, FAVOURITES, LIBRARY }
 
-    final List<HomeModel.GameCard> games;
+    final List<GameCard> games;
     final Source source;
 
-    HomeHero(List<HomeModel.GameCard> games, Source source) {
+    HomeHero(List<GameCard> games, Source source) {
         this.games = games;
         this.source = source;
     }
@@ -59,9 +59,9 @@ final class HomeHero {
     static HomeHero pick(HomeModel model, HomeView.Group group) {
         if (!model.continuePlaying.isEmpty()) return new HomeHero(model.continuePlaying, Source.CONTINUE);
         if (!model.favourites.isEmpty()) return new HomeHero(model.favourites, Source.FAVOURITES);
-        for (HomeModel.Row row : model.rows(group)) {
-            List<HomeModel.GameCard> games = new ArrayList<>();
-            for (HomeModel.GameCard card : row.cards) {
+        for (LibraryRow row : model.rows(group)) {
+            List<GameCard> games = new ArrayList<>();
+            for (GameCard card : row.cards) {
                 if (!card.notAdded() && games.size() < FROM_LIBRARY) games.add(card);
             }
             if (!games.isEmpty()) return new HomeHero(games, Source.LIBRARY);
@@ -86,16 +86,16 @@ final class HomeHero {
     }
 
     /** Whether a press on Play needs the game's page: it adds, installs, wakes or asks which PC there. */
-    static boolean opensPage(HomeModel.GameCard card, ComputerDetails host) {
+    static boolean opensPage(GameCard card, ComputerDetails host) {
         if (card.notAdded() || card.notInstalled() || host == null || host.state != ComputerDetails.State.ONLINE
                 || !host.hasPermission(ComputerDetails.PERMISSION_LAUNCH)) {
             return true;
         }
-        return card.hostCount > 1 && card.badge == HomeModel.Badge.NONE;
+        return card.hostCount > 1 && card.badge == GameCard.Badge.NONE;
     }
 
     /** What the game's page would know of this game, from what Home last read of the PC. */
-    static GameDetailModel modelOf(HomeModel.GameCard card, ComputerDetails host, ConsoleSnapshot snapshot) {
+    static GameDetailModel modelOf(GameCard card, ComputerDetails host, ConsoleSnapshot snapshot) {
         String stableId = card.source != null ? card.source.stableId() : "";
         boolean nativeHost = host.caps.has(HostCapabilities.Feature.NATIVE_API);
         return GameDetailModel.of(snapshot, card.hostUuid, OpenPlay.listedAs(snapshot.host(card.hostUuid), stableId, card.appId),
@@ -116,8 +116,8 @@ final class HomeHero {
     }
 
     /** A running or suspended game resumes; Play says so. */
-    static int playLabel(HomeModel.GameCard card) {
-        return card.badge == HomeModel.Badge.NONE ? R.string.library_play : R.string.applist_menu_resume;
+    static int playLabel(GameCard card) {
+        return card.badge == GameCard.Badge.NONE ? R.string.library_play : R.string.applist_menu_resume;
     }
 
     /**

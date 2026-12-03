@@ -80,11 +80,11 @@ public class LibraryCardsTest {
 
     private ConsoleHomeAdapter adapter(HomeModel model) {
         ConsoleHomeAdapter adapter = new ConsoleHomeAdapter(context, null, uuid -> null, new ConsoleHomeAdapter.Listener() {
-            @Override public void onGame(HomeModel.GameCard card) { games.add(card.title); }
-            @Override public void onGameMenu(HomeModel.GameCard card) { }
-            @Override public void onGameToggleFavourite(HomeModel.GameCard card) { }
-            @Override public void onHost(HomeModel.HostCard card) { }
-            @Override public void onHostOptions(HomeModel.HostCard card) { }
+            @Override public void onGame(GameCard card) { games.add(card.title); }
+            @Override public void onGameMenu(GameCard card) { }
+            @Override public void onGameToggleFavourite(GameCard card) { }
+            @Override public void onHost(HostCard card) { }
+            @Override public void onHostOptions(HostCard card) { }
             @Override public void onAllGames(String filter) { opened.add(filter); }
         });
         adapter.setTelevision(true);
@@ -92,21 +92,21 @@ public class LibraryCardsTest {
         return adapter;
     }
 
-    private ShelfAdapter.CardHolder card(ConsoleHomeAdapter adapter, String row, int card) {
-        ConsoleHomeAdapter.ShelfHolder shelf = shelf(adapter, row);
+    private ShelfCardHolder card(ConsoleHomeAdapter adapter, String row, int card) {
+        ShelfHolder shelf = shelf(adapter, row);
         FrameLayout parent = new FrameLayout(context);
-        ShelfAdapter.CardHolder holder = shelf.adapter.onCreateViewHolder(parent, shelf.adapter.getItemViewType(card));
+        ShelfCardHolder holder = shelf.adapter.onCreateViewHolder(parent, shelf.adapter.getItemViewType(card));
         shelf.adapter.onBindViewHolder(holder, card);
         return holder;
     }
 
-    private ConsoleHomeAdapter.ShelfHolder shelf(ConsoleHomeAdapter adapter, String row) {
+    private ShelfHolder shelf(ConsoleHomeAdapter adapter, String row) {
         int at = -1;
         for (int i = 0; i < adapter.rowCount(); i++) {
             if (row.equals(adapter.rowKey(i))) at = i;
         }
         assertTrue(row + " is a shelf", at >= 0);
-        ConsoleHomeAdapter.ShelfHolder shelf = adapter.onCreateViewHolder(new FrameLayout(context), 0);
+        ShelfHolder shelf = adapter.onCreateViewHolder(new FrameLayout(context), 0);
         adapter.onBindViewHolder(shelf, at);
         return shelf;
     }
@@ -122,8 +122,8 @@ public class LibraryCardsTest {
     public void aGameNotInstalledIsGreyFromTheBindAndSaysSoInItsChip() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", false, null), game(2, "Doom", "steam", true, null));
         ConsoleHomeAdapter adapter = adapter(model());
-        ShelfAdapter.CardHolder doom = card(adapter, "shelf:store:steam", 0);
-        ShelfAdapter.CardHolder portal = card(adapter, "shelf:store:steam", 1);
+        ShelfCardHolder doom = card(adapter, "shelf:store:steam", 0);
+        ShelfCardHolder portal = card(adapter, "shelf:store:steam", 1);
         assertNull("an installed poster keeps its colours", doom.image.getColorFilter());
         assertNotNull("a poster not installed is grey", portal.image.getColorFilter());
         assertEquals(View.VISIBLE, portal.store.getVisibility());
@@ -136,8 +136,8 @@ public class LibraryCardsTest {
         assertTrue(description, description.contains(context.getString(R.string.console_chip_not_installed)));
         assertTrue(description, description.contains(context.getString(R.string.console_card_on_host, "Tower")));
         // The same holder, recycled for an installed game, loses the grey.
-        ConsoleHomeAdapter.ShelfHolder shelf = shelf(adapter, "shelf:store:steam");
-        ShelfAdapter.CardHolder reused = shelf.adapter.onCreateViewHolder(new FrameLayout(context),
+        ShelfHolder shelf = shelf(adapter, "shelf:store:steam");
+        ShelfCardHolder reused = shelf.adapter.onCreateViewHolder(new FrameLayout(context),
                 shelf.adapter.getItemViewType(1));
         shelf.adapter.onBindViewHolder(reused, 1);
         assertNotNull(reused.image.getColorFilter());
@@ -155,7 +155,7 @@ public class LibraryCardsTest {
                 game(2, "Desktop", null, true, null), game(3, "Doom", "steam", true, null));
         HomeModel model = model();
         ConsoleHomeAdapter adapter = adapter(model);
-        for (ShelfAdapter.CardHolder poster : new ShelfAdapter.CardHolder[] {card(adapter, "shelf:store:itch", 0), card(adapter, "shelf:store:steam", 0)}) {
+        for (ShelfCardHolder poster : new ShelfCardHolder[] {card(adapter, "shelf:store:itch", 0), card(adapter, "shelf:store:steam", 0)}) {
             assertEquals("no words and no glyph on the art", 0, visibleChips(poster.frame));
         }
         assertEquals("itch.io", HomeAmbience.factsOf(context, named(model, "Tetris")));
@@ -177,7 +177,7 @@ public class LibraryCardsTest {
                 "{\"install_id\":\"i1\",\"app_id\":1,\"title\":\"Hades\",\"game_id\":\"g1\","
                         + "\"store\":{\"source\":\"steam\",\"name\":\"Steam\"},\"installed\":true,\"running\":false,"
                         + "\"playtime_minutes\":150,\"last_played\":" + twoHoursAgoSec + "}");
-        HomeModel.GameCard card = named(model(), "Hades");
+        GameCard card = named(model(), "Hades");
         String line = HomeAmbience.factsOf(context, card, Arrays.asList("Action", "Roguelike", "Indie"), nowMs);
         assertEquals("Steam · Action · Roguelike · 2.5 h · " + PlayedWhen.of(context, twoHoursAgoSec * 1000L, nowMs), line);
         assertEquals("45 min", HomeAmbience.formatPlaytime(context, 45L));
@@ -194,8 +194,8 @@ public class LibraryCardsTest {
         assertEquals("23", shelf(adapter(model()), "shelf:store:steam").count.getText().toString());
     }
 
-    private static HomeModel.GameCard named(HomeModel model, String title) {
-        for (HomeModel.GameCard game : model.allGames) {
+    private static GameCard named(HomeModel model, String title) {
+        for (GameCard game : model.allGames) {
             if (game.title.equals(title)) return game;
         }
         throw new AssertionError(title);
@@ -220,7 +220,7 @@ public class LibraryCardsTest {
         tower(Collections.emptyList(), NativeApiFixtures.game("t-1", 1, "Portal", "steam:1", true));
         rig.repository.setFavourite("tower", "Tower", "t-1", 1, "Portal", true);
         ConsoleHomeAdapter adapter = adapter(model());
-        ShelfAdapter.CardHolder portal = card(adapter, "shelf:store:steam", 0);
+        ShelfCardHolder portal = card(adapter, "shelf:store:steam", 0);
         assertEquals(View.VISIBLE, portal.badge.getVisibility());
         assertEquals(context.getString(R.string.console_badge_running), portal.badge.getText().toString());
         assertNotNull("Running has the green dot", portal.badge.getCompoundDrawablesRelative()[0]);
@@ -233,8 +233,8 @@ public class LibraryCardsTest {
         for (int i = 0; i < list.length; i++) list[i] = game(i + 1, String.format("Game %02d", i), "steam", true, null);
         tower(Collections.emptyList(), list);
         ConsoleHomeAdapter adapter = adapter(model());
-        assertEquals("twenty posters and the tile", HomeModel.ROW_CAP + 1, count(adapter, "shelf:store:steam"));
-        ShelfAdapter.CardHolder tile = card(adapter, "shelf:store:steam", HomeModel.ROW_CAP);
+        assertEquals("twenty posters and the tile", LibraryRow.CAP + 1, count(adapter, "shelf:store:steam"));
+        ShelfCardHolder tile = card(adapter, "shelf:store:steam", LibraryRow.CAP);
         assertTrue(tile.tile);
         assertEquals("23", tile.allCount.getText().toString());
         assertEquals("Steam", tile.allName.getText().toString());
@@ -257,7 +257,7 @@ public class LibraryCardsTest {
     public void aGameNotAddedSaysWhatAddingTakes() throws Exception {
         tower(Collections.singletonList("library.unadded"), game(1, "Portal", "steam", true, null), found("Hades", "epic"));
         HomeModel model = model();
-        ShelfAdapter.CardHolder hades = card(adapter(model), "shelf:unadded", 0);
+        ShelfCardHolder hades = card(adapter(model), "shelf:unadded", 0);
         assertFalse(model.row("shelf:unadded").cards.get(0).addable);
         assertEquals(context.getString(R.string.console_add_on_pc), hades.store.getText().toString());
         assertEquals("Hades", hades.imageText.getText().toString());
@@ -337,14 +337,14 @@ public class LibraryCardsTest {
                 game(3, "Hades", "epic", true, null), game(4, "Desktop", null, true, null), found("Celeste", "gog"));
         HomeModel model = model();
         List<String> chips = new ArrayList<>();
-        for (HomeModel.Filter f : model.filters) chips.add(f.key + "=" + f.count);
+        for (LibraryFilter f : model.filters) chips.add(f.key + "=" + f.count);
         assertEquals(Arrays.asList("all=4", "installed=3", "not-installed=1", "games=3", "store:steam=2", "store:epic=1", "other=1", "unadded=1"), chips);
         assertEquals(Arrays.asList("Doom", "Portal"), titles(AllGamesActivity.cardsOf(model, "store:steam")));
         assertEquals(Arrays.asList("Desktop", "Hades", "Portal"), titles(AllGamesActivity.cardsOf(model, "installed")));
         assertEquals(Arrays.asList("Celeste"), titles(AllGamesActivity.cardsOf(model, "unadded")));
-        assertEquals("Steam", AllGamesActivity.labelOf(context, AllGamesActivity.filterOf(model, "store:steam")).toString());
+        assertEquals("Steam", AllGamesChips.labelOf(context, AllGamesActivity.filterOf(model, "store:steam")).toString());
         assertEquals(context.getString(R.string.console_row_other),
-                AllGamesActivity.labelOf(context, AllGamesActivity.filterOf(model, "other")).toString());
+                AllGamesChips.labelOf(context, AllGamesActivity.filterOf(model, "other")).toString());
         assertNull(AllGamesActivity.filterOf(model, "store:gog"));
     }
 
@@ -359,14 +359,14 @@ public class LibraryCardsTest {
     @Test
     public void aGridSetsTheWidthOfItsCardsAndTheirCovers() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", true, null));
-        HomeModel.GameCard portal = model().allGames.get(0);
+        GameCard portal = model().allGames.get(0);
         ShelfAdapter.Env env = new ShelfAdapter.Env(context, null, uuid -> null, null);
         env.cardWidthPx = 250;
         env.coverHeightPx = ShelfAdapter.coverHeight(context, true, 250);
         ShelfAdapter adapter = new ShelfAdapter(env);
         adapter.setItems("all-games", Collections.singletonList(new ShelfAdapter.Item(portal.key, portal, null)));
         FrameLayout parent = new FrameLayout(context);
-        ShelfAdapter.CardHolder holder = adapter.onCreateViewHolder(parent, adapter.getItemViewType(0));
+        ShelfCardHolder holder = adapter.onCreateViewHolder(parent, adapter.getItemViewType(0));
         adapter.onBindViewHolder(holder, 0);
         assertEquals(250, holder.itemView.getLayoutParams().width);
         int inset = context.getResources().getDimensionPixelSize(R.dimen.cover_inset);
@@ -437,7 +437,7 @@ public class LibraryCardsTest {
     @Test
     public void theStarAndTheDotSitAtTheFootsEndAndNotInstalledAtItsStart() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", false, null));
-        ShelfAdapter.CardHolder portal = card(adapter(model()), "shelf:store:steam", 0);
+        ShelfCardHolder portal = card(adapter(model()), "shelf:store:steam", 0);
         // A cover's own title art is mostly at its top: nothing sits over it.
         View marks = (View) portal.star.getParent();
         assertEquals(R.id.console_marks, marks.getId());
@@ -446,9 +446,9 @@ public class LibraryCardsTest {
         assertEquals(Gravity.BOTTOM | Gravity.START, ((FrameLayout.LayoutParams) portal.store.getLayoutParams()).gravity);
     }
 
-    private static List<String> titles(List<HomeModel.GameCard> cards) {
+    private static List<String> titles(List<GameCard> cards) {
         List<String> titles = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) titles.add(card.title);
+        for (GameCard card : cards) titles.add(card.title);
         return titles;
     }
 }

@@ -33,7 +33,7 @@ abstract class HomeHeroViews {
     private final View item;
     private final TextView name;
     private final TextView line;
-    HomeModel.GameCard game;
+    GameCard game;
 
     HomeHeroViews(View root, ConsoleHomeAdapter.Listener listener) {
         this.item = root;
@@ -57,11 +57,18 @@ abstract class HomeHeroViews {
         });
     }
 
+    /** The more key, X or Menu, opens the game's menu when it comes up; whether the key was one of them. */
+    boolean more(int keyCode, KeyEvent event) {
+        if (!InputSource.isMoreKey(event) && keyCode != KeyEvent.KEYCODE_BUTTON_X && keyCode != KeyEvent.KEYCODE_MENU) return false;
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && game != null) listener.onGameMenu(game);
+        return true;
+    }
+
     /**
      * The hero is about this game now: its name, one line of what is known about it, and whose art the stage shows.
      * {@code keepLine} keeps the line's place when there is nothing to say, where games change under a finger.
      */
-    void name(HomeModel.GameCard card, boolean keepLine) {
+    void name(GameCard card, boolean keepLine) {
         name.setText(card.title);
         CharSequence said = lineOf(context, card, System.currentTimeMillis());
         line.setText(said);
@@ -73,16 +80,16 @@ abstract class HomeHeroViews {
     abstract void show(HomeHero hero, String key, boolean animate);
 
     /** A line of the panel: when it was last played, else where it is. */
-    static CharSequence lineOf(Context context, HomeModel.GameCard card, long now) {
+    static CharSequence lineOf(Context context, GameCard card, long now) {
         if (card.lastPlayed != null && card.lastPlayed > 0) {
             // The host's time is in seconds.
             return PlayedWhen.of(context, card.lastPlayed * 1000L, now);
         }
-        return ShelfAdapter.CardHolder.whereOf(context, card);
+        return CardText.whereOf(context, card);
     }
 
     static HomeHeroViews phone(View root, RecyclerView cards, ShelfLayoutManager layout, ShelfAdapter adapter,
-                               ConsoleHomeAdapter.Listener listener, Consumer<HomeModel.GameCard> onMiddle) {
+                               ConsoleHomeAdapter.Listener listener, Consumer<GameCard> onMiddle) {
         return new Phone(root, cards, layout, adapter, listener, onMiddle);
     }
 
@@ -96,11 +103,11 @@ abstract class HomeHeroViews {
         private final ShelfLayoutManager layout;
         private final ShelfAdapter adapter;
         private final HomeHero.Carousel carousel;
-        private final Consumer<HomeModel.GameCard> onMiddle;
+        private final Consumer<GameCard> onMiddle;
         private HomeHero hero;
 
         Phone(View root, RecyclerView cards, ShelfLayoutManager layout, ShelfAdapter adapter,
-              ConsoleHomeAdapter.Listener listener, Consumer<HomeModel.GameCard> onMiddle) {
+              ConsoleHomeAdapter.Listener listener, Consumer<GameCard> onMiddle) {
             super(root, listener);
             this.cards = cards;
             this.layout = layout;
@@ -138,12 +145,6 @@ abstract class HomeHeroViews {
             });
         }
 
-        private boolean more(int keyCode, KeyEvent event) {
-            if (!InputSource.isMoreKey(event) && keyCode != KeyEvent.KEYCODE_BUTTON_X && keyCode != KeyEvent.KEYCODE_MENU) return false;
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && game != null) listener.onGameMenu(game);
-            return true;
-        }
-
         /** Moves to the game {@code by} away, past the ends nowhere. */
         private void step(int by) {
             if (hero == null || game == null) return;
@@ -168,12 +169,12 @@ abstract class HomeHeroViews {
             if (hero == null || position < 0 || position >= hero.games.size()) return;
             // Off-centre for a frame while the padding settles: no cover has come to the middle yet.
             if (cards.getPaddingStart() != carousel.padding(cards.getWidth())) return;
-            HomeModel.GameCard card = hero.games.get(position);
+            GameCard card = hero.games.get(position);
             write(card);
             onMiddle.accept(card);
         }
 
-        private void write(HomeModel.GameCard card) {
+        private void write(GameCard card) {
             game = card;
             name(card, true);
             play.setText(HomeHero.playLabel(card));
@@ -183,7 +184,7 @@ abstract class HomeHeroViews {
         @Override
         void show(HomeHero next, String key, boolean animate) {
             boolean first = hero == null;
-            HomeModel.GameCard before = game;
+            GameCard before = game;
             hero = next;
             int position = next.indexOf(key);
             write(next.games.get(position));
@@ -277,11 +278,7 @@ abstract class HomeHeroViews {
             quit.setOnClickListener(v -> {
                 if (game != null) listener.onHeroQuit(game);
             });
-            View.OnKeyListener more = (v, keyCode, event) -> {
-                if (!InputSource.isMoreKey(event) && keyCode != KeyEvent.KEYCODE_BUTTON_X && keyCode != KeyEvent.KEYCODE_MENU) return false;
-                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && game != null) listener.onGameMenu(game);
-                return true;
-            };
+            View.OnKeyListener more = (v, keyCode, event) -> more(keyCode, event);
             play.setOnKeyListener(more);
             cover.setOnKeyListener(more);
             favourite.setOnKeyListener(more);
@@ -295,7 +292,7 @@ abstract class HomeHeroViews {
 
         @Override
         void show(HomeHero hero, String key, boolean animate) {
-            HomeModel.GameCard card = hero.games.get(hero.indexOf(key));
+            GameCard card = hero.games.get(hero.indexOf(key));
             boolean changed = shownKey != null && !shownKey.equals(card.key);
             game = card;
             shownKey = card.key;
@@ -306,15 +303,15 @@ abstract class HomeHeroViews {
             if (loaders != null) {
                 loaders.bind(CoverLoaders.coverHost(host, card.source), CoverLoaders.appOf(card.title, card.appId, card.source), image, imageText);
             }
-            cover.setContentDescription(ShelfAdapter.CardHolder.describe(context, card, ShelfAdapter.CardHolder.whereOf(context, card),
-                    ShelfAdapter.CardHolder.stateOf(context, card)));
+            cover.setContentDescription(CardText.describe(context, card, CardText.whereOf(context, card),
+                    CardText.stateOf(context, card)));
             name(card, false);
             boolean away = OfflineLook.allAway(card.hostUuids, hosts);
-            CharSequence state = away ? context.getString(R.string.console_badge_asleep) : ShelfAdapter.CardHolder.stateOf(context, card);
-            if (state == null) state = ShelfAdapter.CardHolder.availabilityOf(context, card);
+            CharSequence state = away ? context.getString(R.string.console_badge_asleep) : CardText.stateOf(context, card);
+            if (state == null) state = CardText.availabilityOf(context, card);
             stateChip.setText(state);
             stateChip.setVisibility(state == null ? View.GONE : View.VISIBLE);
-            stateChip.setCompoundDrawablesRelativeWithIntrinsicBounds(!away && card.badge == HomeModel.Badge.RUNNING ? R.drawable.ic_live_dot : 0, 0, 0, 0);
+            stateChip.setCompoundDrawablesRelativeWithIntrinsicBounds(!away && card.badge == GameCard.Badge.RUNNING ? R.drawable.ic_live_dot : 0, 0, 0, 0);
             CharSequence store = card.storeName();
             storeChip.setText(store);
             storeChip.setVisibility(store == null ? View.GONE : View.VISIBLE);

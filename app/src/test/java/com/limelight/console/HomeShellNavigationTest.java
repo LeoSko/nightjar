@@ -102,9 +102,9 @@ public class HomeShellNavigationTest extends HomeShellCase {
             rig.transport.reply("tower", "session", ok(NativeApiFixtures.IDLE));
             HomeModel model = HomeModel.of(rig.repository.refresh(Collections.singletonList(
                     nativeHost("tower", "Tower", true))), new HashSet<>(Collections.singletonList("tower")));
-            HomeModel.GameCard portal = null;
-            HomeModel.GameCard hades = null;
-            for (HomeModel.GameCard card : model.allGames) {
+            GameCard portal = null;
+            GameCard hades = null;
+            for (GameCard card : model.allGames) {
                 if (card.title.equals("Portal")) portal = card;
                 if (card.title.equals("Hades")) hades = card;
             }

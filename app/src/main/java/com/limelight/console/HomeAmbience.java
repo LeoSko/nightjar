@@ -73,7 +73,7 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
     }
 
     /** The hero of a phone or a handheld is about this game now: the ambient is that game's, and so is the art. */
-    void heroShown(HomeModel.GameCard card) {
+    void heroShown(GameCard card) {
         refresh(new ShelfAdapter.Item(card.key, card, null));
         if (stage != null) stage.hero(card);
     }
@@ -130,7 +130,7 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
             backdrop.focus(item.host != null ? "host:" + item.host.uuid : item.key, null, true, fast.getAsBoolean());
             return;
         }
-        HomeModel.GameCard card = item.game;
+        GameCard card = item.game;
         CoverLoaders loaders = covers.get();
         ComputerDetails host = CoverLoaders.coverHost(hosts.apply(card.hostUuid), card.source);
         com.limelight.nvstream.http.NvApp app = CoverLoaders.appOf(card.title, card.appId, card.source);
@@ -177,9 +177,9 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
 
     /** The line over the title: a game's store · state · where, a PC's games, a row's name for its "All N" tile. */
     private String metaOf(ShelfAdapter.Item item) {
-        if (item.game != null) return ShelfAdapter.CardHolder.metaOf(context, item.game);
-        if (item.all != null) return String.valueOf(ShelfAdapter.CardHolder.rowTitle(context, item.all));
-        return ShelfAdapter.CardHolder.hostLine(context, item.host);
+        if (item.game != null) return CardText.metaOf(context, item.game);
+        if (item.all != null) return String.valueOf(CardText.rowTitle(context, item.all));
+        return CardText.hostLine(context, item.host);
     }
 
     private String titleOf(ShelfAdapter.Item item) {
@@ -215,16 +215,16 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
     }
 
     /** What the header shows under the title: store, state, play time and last played. Null when a game has none. */
-    static String factsOf(Context context, HomeModel.GameCard card) {
+    static String factsOf(Context context, GameCard card) {
         return factsOf(context, card, Collections.emptyList(), System.currentTimeMillis());
     }
 
-    /** {@link #factsOf(Context, HomeModel.GameCard)} with optional cached IGDB genres and explicit clock for tests. */
-    static String factsOf(Context context, HomeModel.GameCard card, List<String> genres, long nowMs) {
+    /** {@link #factsOf(Context, GameCard)} with optional cached IGDB genres and explicit clock for tests. */
+    static String factsOf(Context context, GameCard card, List<String> genres, long nowMs) {
         List<String> parts = new ArrayList<>(5);
         String store = card.storeName();
         if (store != null && !store.isEmpty()) parts.add(store);
-        CharSequence state = ShelfAdapter.CardHolder.stateOf(context, card);
+        CharSequence state = CardText.stateOf(context, card);
         if (state != null && state.length() > 0) parts.add(state.toString());
         if (genres != null && !genres.isEmpty()) {
             int count = Math.min(MAX_HEADER_GENRES, genres.size());
@@ -267,7 +267,7 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
     /** Reads cached IGDB genres off the main thread without issuing network requests, updating the header if still focused. */
     private void loadCachedGenres(ShelfAdapter.Item item) {
         if (destroyed || cachedGenres.containsKey(item.key)) return;
-        HomeModel.GameCard card = item.game;
+        GameCard card = item.game;
         if (card == null) return;
         if (factsReader == null) {
             factsReader = Executors.newSingleThreadExecutor(r -> {

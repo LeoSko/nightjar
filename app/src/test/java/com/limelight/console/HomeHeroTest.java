@@ -33,22 +33,22 @@ import java.util.List;
 public class HomeHeroTest {
     private final Context context = RuntimeEnvironment.getApplication();
 
-    private static HomeModel.GameCard card(String title, HomeModel.Badge badge, Long lastPlayed) {
-        return new HomeModel.GameCard("k:" + title, title, "tower", "Tower", title.hashCode(), badge, null, 1, false, false,
+    private static GameCard card(String title, GameCard.Badge badge, Long lastPlayed) {
+        return new GameCard("k:" + title, title, "tower", "Tower", title.hashCode(), badge, null, 1, false, false,
                 Collections.singletonList("tower"), lastPlayed);
     }
 
     @Test
     public void playSaysResumeForARunningGame() {
-        assertEquals(R.string.library_play, HomeHero.playLabel(card("A", HomeModel.Badge.NONE, null)));
-        assertEquals(R.string.applist_menu_resume, HomeHero.playLabel(card("A", HomeModel.Badge.RUNNING, null)));
+        assertEquals(R.string.library_play, HomeHero.playLabel(card("A", GameCard.Badge.NONE, null)));
+        assertEquals(R.string.applist_menu_resume, HomeHero.playLabel(card("A", GameCard.Badge.RUNNING, null)));
     }
 
     @Test
     public void aGameThatNewlyLeadsTakesTheHeroAndAPersonsChoiceOtherwiseStays() {
-        HomeModel.GameCard racing = card("Racing", HomeModel.Badge.RUNNING, null);
-        HomeModel.GameCard world = card("World", HomeModel.Badge.NONE, 1L);
-        HomeModel.GameCard ocean = card("Ocean", HomeModel.Badge.NONE, 2L);
+        GameCard racing = card("Racing", GameCard.Badge.RUNNING, null);
+        GameCard world = card("World", GameCard.Badge.NONE, 1L);
+        GameCard ocean = card("Ocean", GameCard.Badge.NONE, 2L);
         HomeHero stored = new HomeHero(Arrays.asList(world, ocean), HomeHero.Source.CONTINUE);
         assertEquals("the first show", world.key, stored.shownAfterRefresh(null, null));
 
@@ -62,10 +62,10 @@ public class HomeHeroTest {
 
     @Test
     public void aPcThatDoesNotAnswerOpensTheGamesPageInsteadOfStarting() {
-        assertTrue("no such PC", HomeHero.opensPage(card("A", HomeModel.Badge.NONE, null), null));
+        assertTrue("no such PC", HomeHero.opensPage(card("A", GameCard.Badge.NONE, null), null));
         ComputerDetails asleep = new ComputerDetails();
         asleep.state = ComputerDetails.State.OFFLINE;
-        assertTrue(HomeHero.opensPage(card("A", HomeModel.Badge.NONE, null), asleep));
+        assertTrue(HomeHero.opensPage(card("A", GameCard.Badge.NONE, null), asleep));
     }
 
     @Test
@@ -99,9 +99,9 @@ public class HomeHeroTest {
     /** A panel line pressed on a handheld swaps with the hero's game: neither shows twice or goes missing. */
     @Test
     public void thePanelHoldsTheHerosOtherGames() {
-        HomeModel.GameCard a = card("A", HomeModel.Badge.NONE, null);
-        HomeModel.GameCard b = card("B", HomeModel.Badge.NONE, null);
-        HomeModel.GameCard c = card("C", HomeModel.Badge.NONE, null);
+        GameCard a = card("A", GameCard.Badge.NONE, null);
+        GameCard b = card("B", GameCard.Badge.NONE, null);
+        GameCard c = card("C", GameCard.Badge.NONE, null);
         HomeHero hero = new HomeHero(Arrays.asList(a, b, c), HomeHero.Source.CONTINUE);
         assertEquals(Arrays.asList(b, c), ConsoleHomeAdapter.panelCards(hero, a));
         assertEquals(Arrays.asList(a, c), ConsoleHomeAdapter.panelCards(hero, b));
@@ -112,7 +112,7 @@ public class HomeHeroTest {
     @Test
     public void aPanelLineReadsTheHostsSeconds() {
         long now = 1_761_300_000_000L;
-        String line = HomeHeroViews.lineOf(context, card("A", HomeModel.Badge.NONE, now / 1000 - 40 * 86_400), now).toString();
+        String line = HomeHeroViews.lineOf(context, card("A", GameCard.Badge.NONE, now / 1000 - 40 * 86_400), now).toString();
         assertFalse(line, line.contains("1970"));
         assertTrue(line, line.contains("2025"));
     }
@@ -153,17 +153,17 @@ public class HomeHeroTest {
         assertEquals("chrome in focus has nothing to say", android.view.View.GONE, view.getVisibility());
     }
 
-    private static List<String> titles(List<HomeModel.GameCard> cards) {
+    private static List<String> titles(List<GameCard> cards) {
         List<String> titles = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) titles.add(card.title);
+        for (GameCard card : cards) titles.add(card.title);
         return titles;
     }
 
     @Test
     public void searchFindsEveryWordIgnoringCaseAndAccents() {
-        List<HomeModel.GameCard> games = Arrays.asList(card("Space Sim", HomeModel.Badge.NONE, null),
-                card("Pokémon Night", HomeModel.Badge.NONE, null), card("Sim City", HomeModel.Badge.NONE, null),
-                card("Night Sim", HomeModel.Badge.NONE, null));
+        List<GameCard> games = Arrays.asList(card("Space Sim", GameCard.Badge.NONE, null),
+                card("Pokémon Night", GameCard.Badge.NONE, null), card("Sim City", GameCard.Badge.NONE, null),
+                card("Night Sim", GameCard.Badge.NONE, null));
         assertEquals(Arrays.asList("Pokémon Night"), titles(HomeSearch.matches(games, "POKEMON")));
         assertEquals(Arrays.asList("Night Sim", "Pokémon Night"), titles(HomeSearch.matches(games, "night")));
         assertEquals(Arrays.asList("Night Sim"), titles(HomeSearch.matches(games, "sim night")));

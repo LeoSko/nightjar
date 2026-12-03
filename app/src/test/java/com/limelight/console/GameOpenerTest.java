@@ -92,8 +92,8 @@ public class GameOpenerTest {
                 new HashSet<>(Collections.singletonList("tower")));
     }
 
-    private static HomeModel.GameCard card(HomeModel model, String title) {
-        for (HomeModel.GameCard card : model.allGames) {
+    private static GameCard card(HomeModel model, String title) {
+        for (GameCard card : model.allGames) {
             if (card.title.equals(title)) return card;
         }
         throw new AssertionError(title + " is not listed");
@@ -120,7 +120,7 @@ public class GameOpenerTest {
 
     @Test
     public void aGameOnAHostThatDeniesLaunchSaysToAddItOnThePc() throws Exception {
-        HomeModel.GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
+        GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
         tower.permission = ComputerDetails.PERMISSION_LIST;
         GameOpener.open(screen, queued::add, hades);
         assertEquals(activity.getString(com.limelight.R.string.console_add_on_pc), ShadowToast.getTextOfLatestToast());
@@ -129,7 +129,7 @@ public class GameOpenerTest {
 
     @Test
     public void anAddableGameIsAddedOnceThenOpensWithTheAppIdTheHostGaveIt() throws Exception {
-        HomeModel.GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
+        GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
         rig.transport.reply("tower", "library_add", ok("{\"install_id\":\"i9\",\"app_id\":9,\"title\":\"Hades\","
                 + "\"game_id\":\"found:Hades\"}"));
         GameOpener.open(screen, queued::add, hades);
@@ -152,7 +152,7 @@ public class GameOpenerTest {
 
     @Test
     public void aFailedAddSaysSoAndAnotherPressTriesAgain() throws Exception {
-        HomeModel.GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
+        GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
         GameOpener.open(screen, queued::add, hades);
         queued.remove(0).run();
         assertEquals(activity.getString(com.limelight.R.string.console_add_failed, "Hades"),
@@ -166,7 +166,7 @@ public class GameOpenerTest {
 
     @Test
     public void anAddDroppedWithItsScreenDoesNotBlockTheNextPress() throws Exception {
-        HomeModel.GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
+        GameCard hades = card(model(Arrays.asList("library.unadded", "library.add")), "Hades");
         rig.transport.reply("tower", "library_add", ok("{\"install_id\":\"i9\",\"app_id\":9,\"title\":\"Hades\","
                 + "\"game_id\":\"found:Hades\"}"));
         // All games queues the add behind its opening refresh; Back destroys it and its worker drops the add unrun.

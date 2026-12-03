@@ -41,8 +41,8 @@ public class HostSheetTest {
         }
     }
 
-    private static HomeModel.HostCard card(String name, boolean online) {
-        return new HomeModel.HostCard("u:" + name, name, online ? HomeModel.HostLine.GAMES : HomeModel.HostLine.OFFLINE, 3, online);
+    private static HostCard card(String name, boolean online) {
+        return new HostCard("u:" + name, name, online ? HostCard.HostLine.GAMES : HostCard.HostLine.OFFLINE, 3, online);
     }
 
     private static ComputerDetails details(ComputerDetails.State state, PairingManager.PairState pair, int game) {
@@ -53,7 +53,7 @@ public class HostSheetTest {
         return details;
     }
 
-    private HostSheet open(ActivityController<Screen> controller, View anchor, List<HostSheet.Row> rows, List<HomeModel.HostCard> picked) {
+    private HostSheet open(ActivityController<Screen> controller, View anchor, List<HostSheet.Row> rows, List<HostCard> picked) {
         GlassHost host = controller.get().findViewById(android.R.id.content).findViewWithTag("host");
         HostSheet sheet = HostSheet.attach(controller.get(), host, anchor);
         sheet.show(rows, picked::add);
@@ -94,9 +94,9 @@ public class HostSheetTest {
     public void itIsGlassOnThePageMarksTheCurrentPcAndTellsWhichWasPicked() {
         View[] anchor = new View[1];
         ActivityController<Screen> controller = screen(anchor);
-        List<HomeModel.HostCard> picked = new ArrayList<>();
-        HomeModel.HostCard a = card("A", true);
-        HomeModel.HostCard b = card("B", false);
+        List<HostCard> picked = new ArrayList<>();
+        HostCard a = card("A", true);
+        HostCard b = card("B", false);
         HostSheet sheet = open(controller, anchor[0], Arrays.asList(
                 new HostSheet.Row(a, "Online", R.drawable.status_dot_ok, true),
                 new HostSheet.Row(b, "Offline", R.drawable.tv_dot_idle, false)), picked);
@@ -121,7 +121,7 @@ public class HostSheetTest {
     public void closingLeavesNoFocusBehindInTheRows() {
         View[] anchor = new View[1];
         ActivityController<Screen> controller = screen(anchor);
-        List<HomeModel.HostCard> picked = new ArrayList<>();
+        List<HostCard> picked = new ArrayList<>();
         List<HostSheet.Row> rows = Arrays.asList(new HostSheet.Row(card("A", true), "Online", R.drawable.status_dot_ok, true));
         HostSheet sheet = open(controller, anchor[0], rows, picked);
         View list = org.robolectric.util.ReflectionHelpers.getField(sheet, "rows");
@@ -139,7 +139,7 @@ public class HostSheetTest {
     public void backClosesItAndATapOutsideToo() {
         View[] anchor = new View[1];
         ActivityController<Screen> controller = screen(anchor);
-        List<HomeModel.HostCard> picked = new ArrayList<>();
+        List<HostCard> picked = new ArrayList<>();
         List<HostSheet.Row> rows = Arrays.asList(new HostSheet.Row(card("A", true), "Online", R.drawable.status_dot_ok, true));
         HostSheet sheet = open(controller, anchor[0], rows, picked);
 

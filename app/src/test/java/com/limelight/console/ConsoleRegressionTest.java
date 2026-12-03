@@ -166,7 +166,7 @@ public class ConsoleRegressionTest {
         try {
             Activity activity = controller.get();
             AllGamesFactFilter filter = new AllGamesFactFilter(activity, new LinearLayout(activity),
-                    HomeModel::empty, () -> HomeModel.FILTER_ALL, reset -> { });
+                    HomeModel::empty, () -> LibraryFilter.ALL, reset -> { });
             ReflectionHelpers.callInstanceMethod(filter, "factsArrived");
             Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
             filter.destroy();

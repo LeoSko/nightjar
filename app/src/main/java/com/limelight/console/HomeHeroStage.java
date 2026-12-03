@@ -60,7 +60,7 @@ final class HomeHeroStage {
     private final Runnable apply = this::applyWanted;
     private final ViewTreeObserver.OnGlobalLayoutListener onLayout = () -> follow(true);
     /** The hero's game on a phone and a handheld, and the key of the one whose art is shown. */
-    private HomeModel.GameCard wanted;
+    private GameCard wanted;
     private String shownKey;
     /** A change of game is waiting out its settle time. */
     private boolean settling;
@@ -129,7 +129,7 @@ final class HomeHeroStage {
         RecyclerView.LayoutManager rows = list.getLayoutManager();
         View item = rows == null || !list.isShown() ? null : rows.findViewByPosition(0);
         Object tag = item == null ? null : item.getTag(GAME);
-        if (!(tag instanceof HomeModel.GameCard)) {
+        if (!(tag instanceof GameCard)) {
             stage.setVisibility(View.INVISIBLE);
             return;
         }
@@ -149,18 +149,18 @@ final class HomeHeroStage {
         }
         stage.setTranslationY(carried);
         stage.setVisibility(View.VISIBLE);
-        want((HomeModel.GameCard) tag, laidOut);
+        want((GameCard) tag, laidOut);
     }
 
     /**
      * The hero of a phone or a handheld is about this game now: its carousel came to rest on it, or a line of its panel was
      * pressed. Neither lays the list out, so the hero says so itself.
      */
-    void hero(HomeModel.GameCard card) {
+    void hero(GameCard card) {
         if (form != GlassForm.TELEVISION && card != null) want(card, true);
     }
 
-    private void want(HomeModel.GameCard card, boolean lookAgain) {
+    private void want(GameCard card, boolean lookAgain) {
         if (wanted != null && wanted.key.equals(card.key)) {
             wanted = card;
             // A cover that was not there may have come to the cache since, with no one to say so: a lookup finds out.
@@ -181,14 +181,14 @@ final class HomeHeroStage {
 
     /** A cover that was still loading has arrived: if it is the hero's, the art can have it. */
     void onArt(NvApp app) {
-        HomeModel.GameCard card = wanted;
+        GameCard card = wanted;
         if (card != null && card.appId == app.getAppId()) applyWanted();
     }
 
     private void applyWanted() {
         settling = false;
         handler.removeCallbacks(apply);
-        HomeModel.GameCard card = wanted;
+        GameCard card = wanted;
         if (card == null) return;
         CoverLoaders loaders = covers.get();
         ComputerDetails host = CoverLoaders.coverHost(hosts.apply(card.hostUuid), card.source);

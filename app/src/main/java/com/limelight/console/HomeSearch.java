@@ -1,5 +1,6 @@
 package com.limelight.console;
 
+import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -142,8 +143,8 @@ final class HomeSearch {
         results.setVisibility(View.VISIBLE);
         back.setEnabled(true);
         showMatches();
-        comeIn(bar);
-        comeIn(results);
+        comeIn(activity, bar);
+        comeIn(activity, results);
         field.requestFocus();
         keyboard(true);
         results.getViewTreeObserver().addOnGlobalLayoutListener(keyboard);
@@ -192,7 +193,7 @@ final class HomeSearch {
         String query = field.getText().toString();
         clear.setVisibility(query.isEmpty() ? View.GONE : View.VISIBLE);
         List<ShelfAdapter.Item> items = new ArrayList<>();
-        for (HomeModel.GameCard card : matches(model.get().cardsUnder(HomeModel.FILTER_ALL), query)) {
+        for (GameCard card : matches(model.get().cardsUnder(LibraryFilter.ALL), query)) {
             items.add(new ShelfAdapter.Item(card.key, card, null));
         }
         adapter.setItems(SHELF, items);
@@ -234,9 +235,10 @@ final class HomeSearch {
         none.setTranslationY((results.getTop() - ime) / 2f);
     }
 
-    private void comeIn(View view) {
+    /** Fades a search's bar or results in, at once with reduced motion. */
+    static void comeIn(Context context, View view) {
         view.animate().cancel();
-        if (Motion.reduced(activity)) {
+        if (Motion.reduced(context)) {
             view.setAlpha(1f);
             return;
         }
@@ -248,11 +250,11 @@ final class HomeSearch {
      * The games whose title has every word of the search, ignoring case and accents: titles that start with it first, then
      * those with a word that starts with it, each alphabetically. An empty search has them all.
      */
-    static List<HomeModel.GameCard> matches(List<HomeModel.GameCard> games, String query) {
+    static List<GameCard> matches(List<GameCard> games, String query) {
         String wanted = folded(query.trim());
         String[] words = wanted.isEmpty() ? new String[0] : wanted.split("\\s+");
-        List<HomeModel.GameCard> found = new ArrayList<>();
-        for (HomeModel.GameCard card : games) {
+        List<GameCard> found = new ArrayList<>();
+        for (GameCard card : games) {
             String title = folded(card.title);
             boolean all = true;
             for (String word : words) all &= title.contains(word);

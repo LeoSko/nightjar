@@ -181,7 +181,7 @@ public class HomeViewScreenTest {
         RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(portal);
         assertNotNull(holder);
         // The shelves' poster, which the hero names, not the phone's captioned cover.
-        assertTrue(holder instanceof ShelfAdapter.CardHolder);
+        assertTrue(holder instanceof ShelfCardHolder);
         assertNull(holder.itemView.findViewById(R.id.console_title));
     }
 
@@ -335,7 +335,7 @@ public class HomeViewScreenTest {
         List<String> menus = new ArrayList<>();
         ConsoleHomeAdapter.Listener recorder = (ConsoleHomeAdapter.Listener) java.lang.reflect.Proxy.newProxyInstance(
                 getClass().getClassLoader(), new Class<?>[] {ConsoleHomeAdapter.Listener.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("onGameMenu")) menus.add(((HomeModel.GameCard) args[0]).title);
+                    if (method.getName().equals("onGameMenu")) menus.add(((GameCard) args[0]).title);
                     return method.getReturnType() == boolean.class ? false : null;
                 });
         ConsoleHomeListAdapter adapter = new ConsoleHomeListAdapter(home, null, uuid -> null, recorder, true);
@@ -463,13 +463,13 @@ public class HomeViewScreenTest {
     @Test
     public void aListLineSaysWhenTheGameWasLastPlayed() {
         long now = 1_800_000_000L;
-        assertEquals("0 is the host's never played", "Steam · Not played yet", ConsoleHomeListAdapter.listLine(context, "Steam", 0L, now));
-        assertEquals("no host says: nothing about playing", "Steam", ConsoleHomeListAdapter.listLine(context, "Steam", null, now));
-        assertEquals("", ConsoleHomeListAdapter.listLine(context, null, null, now));
-        assertEquals("Steam · Played today", ConsoleHomeListAdapter.listLine(context, "Steam", now - 3_600, now));
-        assertEquals("Steam · Played yesterday", ConsoleHomeListAdapter.listLine(context, "Steam", now - 86_400 - 60, now));
-        assertEquals("Steam · Played 9 days ago", ConsoleHomeListAdapter.listLine(context, "Steam", now - 9 * 86_400, now));
-        assertEquals("Played today", ConsoleHomeListAdapter.listLine(context, null, now, now));
+        assertEquals("0 is the host's never played", "Steam · Not played yet", CardText.listLine(context, "Steam", 0L, now));
+        assertEquals("no host says: nothing about playing", "Steam", CardText.listLine(context, "Steam", null, now));
+        assertEquals("", CardText.listLine(context, null, null, now));
+        assertEquals("Steam · Played today", CardText.listLine(context, "Steam", now - 3_600, now));
+        assertEquals("Steam · Played yesterday", CardText.listLine(context, "Steam", now - 86_400 - 60, now));
+        assertEquals("Steam · Played 9 days ago", CardText.listLine(context, "Steam", now - 9 * 86_400, now));
+        assertEquals("Played today", CardText.listLine(context, null, now, now));
     }
 
     @Test
@@ -600,6 +600,6 @@ public class HomeViewScreenTest {
             assertEquals(1, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.COVER_GAME, columns, true));
         }
         // A phone and a tablet keep their wide cards as they were.
-        assertEquals(2, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.HOST, 6));
+        assertEquals(2, HomeFocusManager.spanOf(ConsoleHomeListAdapter.HOST, 6, false));
     }
 }

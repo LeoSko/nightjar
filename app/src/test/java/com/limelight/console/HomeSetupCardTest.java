@@ -418,7 +418,7 @@ public class HomeSetupCardTest {
             }
             // The game Up left is gone: Down from the button finds the list all the same.
             close.requestFocus();
-            ReflectionHelpers.setField(home, "setupCardCameFrom", new java.lang.ref.WeakReference<>(new View(context)));
+            ReflectionHelpers.setField(ReflectionHelpers.getField(home, "notices"), "cameFrom", new java.lang.ref.WeakReference<>(new View(context)));
             assertTrue(home.dispatchKeyEvent(down));
             assertTrue(inside(list, home.getWindow().getDecorView().findFocus()));
         } finally {

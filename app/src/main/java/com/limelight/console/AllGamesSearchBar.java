@@ -14,7 +14,6 @@ import androidx.activity.OnBackPressedCallback;
 
 import com.limelight.R;
 import com.limelight.ui.GlassSurface;
-import com.limelight.ui.Motion;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -24,7 +23,6 @@ import java.util.function.Consumer;
  * query text, manages the soft keyboard and Back handling, and moves focus down to the first matching poster.
  */
 final class AllGamesSearchBar {
-    private static final int SEARCH_FADE_MS = 150;
 
     private final ComponentActivity activity;
     private final View topRow;
@@ -113,7 +111,7 @@ final class AllGamesSearchBar {
         tools.setVisibility(View.INVISIBLE);
         searchBar.setVisibility(View.VISIBLE);
         closeSearchOnBack.setEnabled(true);
-        comeIn(searchBar);
+        HomeSearch.comeIn(activity, searchBar);
         searchField.requestFocus();
         keyboard(true);
     }
@@ -136,15 +134,5 @@ final class AllGamesSearchBar {
         if (manager == null) return;
         if (show) manager.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT);
         else manager.hideSoftInputFromWindow(searchField.getWindowToken(), 0);
-    }
-
-    private void comeIn(View view) {
-        view.animate().cancel();
-        if (Motion.reduced(activity)) {
-            view.setAlpha(1f);
-            return;
-        }
-        view.setAlpha(0f);
-        view.animate().alpha(1f).setDuration(SEARCH_FADE_MS).start();
     }
 }

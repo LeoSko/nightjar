@@ -38,6 +38,4 @@
     <string name="home_view_order_newest">Recentes</string>
     <string name="home_view_order_least">Menos jogados</string>
     <string name="home_view_order_most">Mais jogados</string>
-    <string name="home_view_section_appearance">Aparência</string>
-    <string name="home_view_section_sorting">Ordenação</string>
 </resources>

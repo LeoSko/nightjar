@@ -39,6 +39,4 @@
     <string name="home_view_order_newest">Ostatnie</string>
     <string name="home_view_order_least">Najrzadziej grane</string>
     <string name="home_view_order_most">Najczęściej grane</string>
-    <string name="home_view_section_appearance">Wygląd</string>
-    <string name="home_view_section_sorting">Sortowanie</string>
 </resources>

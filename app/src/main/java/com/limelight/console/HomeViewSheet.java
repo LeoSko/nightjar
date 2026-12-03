@@ -8,7 +8,6 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.limelight.R;
@@ -100,8 +99,7 @@ public final class HomeViewSheet {
 
     /**
      * A TV's sheet: one row per setting, its name and then all its choices as a strip of pills, the chosen one filled.
-     * Left and right on the D-pad move the choice, A moves it on; up and down go to the next setting. The rows stand in
-     * two headed groups, how Home looks and how its games are sorted, so Down walks them in the order they are read.
+     * Left and right on the D-pad move the choice, A moves it on; up and down go to the next setting.
      * Sort by names each sort with its way ("A to Z", "Z to A", "Recent", "Oldest").
      */
     private void addSettingRows(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
@@ -170,42 +168,35 @@ public final class HomeViewSheet {
             sizeRow[0].setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         };
         sheet.setWide();
-        TextView appearance = sheet.addSection(R.string.home_view_section_appearance);
-        LinearLayout looks = sheet.addGroup();
-        rows.add(addChoiceRow(sheet, looks, R.string.home_view_layout, LAYOUT_ICONS,
+        LinearLayout group = sheet.addGroup();
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_layout, LAYOUT_ICONS,
                 () -> labels(LAYOUT_LABELS), () -> current.get().layout.ordinal(),
                 at -> persist.accept(current.get().with(layouts[at])), refresh));
-        rows.add(addChoiceRow(sheet, looks, R.string.home_view_size, SIZE_ICONS, () -> labels(SIZE_LABELS),
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_size, SIZE_ICONS, () -> labels(SIZE_LABELS),
                 () -> current.get().size.ordinal(), at -> persist.accept(current.get().with(sizes[at])), refresh));
         sizeRow[0] = rows.get(1).row;
-        TextView sorting = sheet.addSection(R.string.home_view_section_sorting);
-        LinearLayout order = sheet.addGroup();
-        rows.add(addChoiceRow(sheet, order, R.string.home_view_group, groupIcons, () -> labels(groupLabels),
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_group, groupIcons, () -> labels(groupLabels),
                 () -> Math.max(0, Arrays.asList(groups).indexOf(current.get().group)),
                 at -> persist.accept(current.get().with(groups[at])), refresh));
-        rows.add(addChoiceRow(sheet, order, R.string.home_view_sort, sortIcons, () -> labels(sortLabels),
+        rows.add(addChoiceRow(sheet, group, R.string.home_view_sort, sortIcons, () -> labels(sortLabels),
                 () -> Math.max(0, sorts.indexOf(current.get().sort))
                         + (current.get().order == HomeView.Order.ASCENDING ? 0 : sortCount),
                 at -> persist.accept(current.get().with(sorts.get(at % sortCount)).with(orders[at / sortCount])), refresh));
         rows.get(rows.size() - 1).columns = sortCount;
-        // Each heading starts where its rows' names do; the second stands a row's gap clear of the group above it.
         MenuRow first = rows.get(0).row;
-        int nameStart = ((LinearLayout.LayoutParams) first.getLayoutParams()).getMarginStart() + first.getPaddingStart();
-        appearance.setPaddingRelative(nameStart, 0, nameStart, sheet.spacing() / 2);
-        sorting.setPaddingRelative(nameStart, sheet.spacing() * 2, nameStart, sheet.spacing() / 2);
         // The panel keeps less room under its content than at its sides: pad the last row up to the same gap.
         int ringWidth = activity.getResources().getDimensionPixelSize(R.dimen.dialog_button_ring);
-        order.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
+        group.setPadding(0, 0, 0, sheet.spacing() + ringWidth);
         for (ChoiceRow row : rows) row.row.setOnFocusChangeListener((v, focused) -> refresh.run());
-        order.post(refresh);
+        group.post(refresh);
         sheet.setFirstAction(first);
         sheet.alignHeadingWith(first);
     }
 
     /**
      * Column widths shared by every strip, each as wide as its widest pill in any row: as many columns as the longest
-     * row has, or fewer until they fit in {@code room}, the longer rows then wrapping into the same columns. Null when
-     * not even one column fits.
+     * row has, or fewer until they fit in {@code room}, the longer rows then wrapping into the same columns, and widened
+     * together to fill {@code room}. Null when not even one column fits.
      */
     private static float[] sharedGrid(List<ChoiceStrip> strips, int room) {
         for (int columns = mostChoices(strips); columns > 0; columns--) {
@@ -217,7 +208,11 @@ public final class HomeViewSheet {
             }
             float total = strips.get(0).arrowsWidth() + strips.get(0).gap() * (columns - 1);
             for (float width : grid) total += width;
-            if (total <= room) return grid;
+            if (total > room) continue;
+            // The columns share the room left over, so the grid spans the panel instead of leaving its end empty.
+            float extra = (room - total) / columns;
+            for (int i = 0; i < columns; i++) grid[i] += extra;
+            return grid;
         }
         return null;
     }

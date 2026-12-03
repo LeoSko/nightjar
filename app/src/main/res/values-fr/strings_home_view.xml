@@ -38,6 +38,4 @@
     <string name="home_view_order_newest">Récents</string>
     <string name="home_view_order_least">Moins joués</string>
     <string name="home_view_order_most">Plus joués</string>
-    <string name="home_view_section_appearance">Apparence</string>
-    <string name="home_view_section_sorting">Tri</string>
 </resources>

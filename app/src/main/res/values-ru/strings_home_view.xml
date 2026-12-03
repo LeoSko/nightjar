@@ -39,6 +39,4 @@
     <string name="home_view_order_newest">Недавние</string>
     <string name="home_view_order_least">Меньше наиграно</string>
     <string name="home_view_order_most">Больше наиграно</string>
-    <string name="home_view_section_appearance">Оформление</string>
-    <string name="home_view_section_sorting">Сортировка</string>
 </resources>

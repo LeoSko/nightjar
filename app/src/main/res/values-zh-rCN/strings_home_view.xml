@@ -36,6 +36,4 @@
     <string name="home_view_order_newest">最近</string>
     <string name="home_view_order_least">游玩最少</string>
     <string name="home_view_order_most">游玩最多</string>
-    <string name="home_view_section_appearance">外观</string>
-    <string name="home_view_section_sorting">排序</string>
 </resources>

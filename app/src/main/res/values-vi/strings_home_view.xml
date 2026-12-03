@@ -36,6 +36,4 @@
     <string name="home_view_order_newest">Gần đây</string>
     <string name="home_view_order_least">Chơi ít nhất</string>
     <string name="home_view_order_most">Chơi nhiều nhất</string>
-    <string name="home_view_section_appearance">Giao diện</string>
-    <string name="home_view_section_sorting">Sắp xếp</string>
 </resources>

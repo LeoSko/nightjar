@@ -37,6 +37,4 @@
     <string name="home_view_order_newest">Son oynanan</string>
     <string name="home_view_order_least">En az oynanan</string>
     <string name="home_view_order_most">En çok oynanan</string>
-    <string name="home_view_section_appearance">Görünüş</string>
-    <string name="home_view_section_sorting">Sıralama</string>
 </resources>

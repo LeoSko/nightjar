@@ -37,6 +37,4 @@
     <string name="home_view_order_newest">Neueste</string>
     <string name="home_view_order_least">Am wenigsten gespielt</string>
     <string name="home_view_order_most">Meistgespielt</string>
-    <string name="home_view_section_appearance">Darstellung</string>
-    <string name="home_view_section_sorting">Sortierung</string>
 </resources>

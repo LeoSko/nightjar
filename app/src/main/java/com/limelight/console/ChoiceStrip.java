@@ -189,6 +189,12 @@ final class ChoiceStrip extends Drawable {
     }
 
     private float pillWidth(int i) {
+        if (grid != null && perLine() < grid.length) {
+            // Fewer choices than columns: they share the grid's whole width, so the row ends where the others do.
+            float span = gap * (grid.length - 1);
+            for (float width : grid) span += width;
+            return (span - gap * (perLine() - 1)) / perLine();
+        }
         if (grid != null) return grid[i % perLine()];
         text.setFakeBoldText(i == chosen);
         return naturalWidth(i);

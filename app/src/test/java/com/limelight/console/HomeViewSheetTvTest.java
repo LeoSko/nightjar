@@ -94,20 +94,6 @@ public class HomeViewSheetTvTest {
         return (MenuRow) HomeViewScreenTest.button(sheet.findViewById(android.R.id.content), home.getString(name));
     }
 
-    private static TextView heading(ActionSheet sheet, HomeShellTest.Home home, int title) {
-        ArrayDeque<View> walk = new ArrayDeque<>(Collections.singletonList(sheet.findViewById(android.R.id.content)));
-        while (!walk.isEmpty()) {
-            View v = walk.pop();
-            if (v.getClass() == TextView.class && home.getString(title).contentEquals(((TextView) v).getText())) {
-                return (TextView) v;
-            }
-            if (v instanceof ViewGroup) {
-                for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) walk.push(((ViewGroup) v).getChildAt(i));
-            }
-        }
-        return null;
-    }
-
     private static int top(View view) {
         int[] at = new int[2];
         view.getLocationInWindow(at);
@@ -118,6 +104,17 @@ public class HomeViewSheetTvTest {
     @Test
     @Config(qualifiers = "+de")
     public void theWholeSheetFitsWithNothingToScroll() {
+        assertSheetFits();
+    }
+
+    /** Russian names are too long to stand beside three columns: they stand over the choices, and the sheet still fits. */
+    @Test
+    @Config(qualifiers = "+ru")
+    public void theRussianSheetFitsWithNothingToScroll() {
+        assertSheetFits();
+    }
+
+    private static void assertSheetFits() {
         withSheet((home, sheet) -> {
             View size = row(sheet, home, R.string.home_view_size);
             assertEquals(View.VISIBLE, size.getVisibility());
@@ -134,18 +131,13 @@ public class HomeViewSheetTvTest {
     }
 
     /**
-     * Two headed groups, read and walked top to bottom: Appearance holds Layout and Card size, Sorting holds Group by
-     * and Sort by. Rows are at least 56dp high and their words at least 18sp, a TV list's size read from 3 m.
+     * One list with no headings, read and walked top to bottom: Layout, Card size, Group by, Sort by. Rows are at least
+     * 56dp high and their words at least 18sp, a TV list's size read from 3 m.
      */
     @Test
-    public void rowsStandInTwoHeadedGroupsAtTvSize() {
+    public void rowsStandInOneListAtTvSize() {
         withSheet((home, sheet) -> {
-            View appearance = heading(sheet, home, R.string.home_view_section_appearance);
-            View sorting = heading(sheet, home, R.string.home_view_section_sorting);
-            assertNotNull(appearance);
-            assertNotNull(sorting);
-            int[] order = {top(appearance), top(row(sheet, home, R.string.home_view_layout)),
-                    top(row(sheet, home, R.string.home_view_size)), top(sorting),
+            int[] order = {top(row(sheet, home, R.string.home_view_layout)), top(row(sheet, home, R.string.home_view_size)),
                     top(row(sheet, home, R.string.home_view_group)), top(row(sheet, home, R.string.home_view_sort))};
             for (int i = 1; i < order.length; i++) assertTrue("part " + i + " stands under the one before", order[i] > order[i - 1]);
             float density = home.getResources().getDisplayMetrics().density;

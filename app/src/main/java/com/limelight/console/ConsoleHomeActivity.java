@@ -148,6 +148,9 @@ public class ConsoleHomeActivity extends NightjarActivity implements HostFeed.Li
     }, this::followFormSoon);
     /** Grid or rows, by store or not, the card size: the stored choice, else this device's look. */
     private HomeView view;
+    private static final String VIEW_SHEET_OPEN = "home_view_sheet_open";
+    /** The View sheet opens again once the games are back, after a change to or from Rows built Home again. */
+    private boolean reopenViewSheet;
     private HomeModel model = HomeModel.empty();
     /** What {@link #model} was made from: the hero's Play reads it as the game's page reads its own. */
     private ConsoleSnapshot shownSnapshot = ConsoleSnapshot.empty();
@@ -320,9 +323,36 @@ public class ConsoleHomeActivity extends NightjarActivity implements HostFeed.Li
             }
         });
         focus.setUpAmbience();
-        HomeViewSheet.setUpButton(this, () -> viewSheet.show(() -> view, next -> view = next, model, isTelevision()));
+        HomeViewSheet.setUpButton(this, this::openViewSheet);
+        reopenViewSheet = state != null && state.getBoolean(VIEW_SHEET_OPEN);
         setUpSearch(listener);
         feed.bind();
+    }
+
+    private void openViewSheet() {
+        viewSheet.show(() -> view, isTelevision() ? this::applyView : next -> view = next, model, isTelevision());
+    }
+
+    /**
+     * A TV's View sheet shows each change at once beside it: a new order, group or size in the list already built, and a
+     * move between Rows and the grid by building Home again, the sheet open again once the games are back.
+     */
+    private void applyView(HomeView next) {
+        boolean rows = view.layout == HomeView.Layout.ROWS;
+        view = next;
+        if (rows != (next.layout == HomeView.Layout.ROWS)) {
+            reopenViewSheet = true;
+            recreate();
+            return;
+        }
+        focus.applyView();
+        scheduleReload();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(VIEW_SHEET_OPEN, reopenViewSheet);
     }
 
     private ConsoleHomeAdapter.Listener cardListener() {
@@ -698,6 +728,10 @@ public class ConsoleHomeActivity extends NightjarActivity implements HostFeed.Li
             shownSnapshot = snapshot;
             this.model = model;
             if (capsule != null) capsule.show(model);
+            if (reopenViewSheet && !model.isEmpty()) {
+                reopenViewSheet = false;
+                openViewSheet();
+            }
             focus.submitKeepingFocus(model);
             if (search != null) search.onModel();
             // While a saved PC has yet to answer, an empty Home is still loading, not "No PCs yet".

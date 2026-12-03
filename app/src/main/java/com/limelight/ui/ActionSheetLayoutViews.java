@@ -183,6 +183,15 @@ final class ActionSheetLayoutViews {
         }
 
         /** The panel's width in pixels in a window {@code width} × {@code height} pixels big. */
+        /** The panel's width, wider for two columns in landscape. */
+        private int columnsWidth(int width, int height, float density) {
+            int base = panelWidth(width, height, margin, density);
+            return columns > 1 && width > height
+                    ? Math.max(base, Math.min(width - 2 * margin,
+                            Math.min(Math.round(560f * density), Math.round(width * LANDSCAPE_SHARE))))
+                    : base;
+        }
+
         static int panelWidth(int width, int height, int margin, float density) {
             int wide = Math.round(WIDTH_DP * density);
             int target = width > height
@@ -198,11 +207,7 @@ final class ActionSheetLayoutViews {
             LayoutParams params = (LayoutParams) panel.getLayoutParams();
             float density = getResources().getDisplayMetrics().density;
             if (anchor != null && anchor.isAttachedToWindow()) {
-                int base = panelWidth(width, height, margin, density);
-                params.width = columns > 1 && width > height
-                        ? Math.max(base, Math.min(width - 2 * margin,
-                                Math.min(Math.round(560f * density), Math.round(width * LANDSCAPE_SHARE))))
-                        : base;
+                params.width = columnsWidth(width, height, density);
                 params.gravity = Gravity.TOP | Gravity.LEFT;
                 int[] anchorAt = new int[2];
                 int[] frameAt = new int[2];
@@ -214,7 +219,7 @@ final class ActionSheetLayoutViews {
                         density, getLayoutDirection() == LAYOUT_DIRECTION_RTL);
                 params.setMargins(at[0], at[1], 0, margin);
             } else {
-                params.width = panelWidth(width, height, margin, density);
+                params.width = columnsWidth(width, height, density);
                 params.gravity = width > height ? Gravity.END | Gravity.CENTER_VERTICAL : Gravity.CENTER;
                 params.setMargins(margin, margin, margin, margin);
             }

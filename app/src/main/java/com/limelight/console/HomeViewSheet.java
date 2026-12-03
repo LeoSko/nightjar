@@ -72,11 +72,13 @@ public final class HomeViewSheet {
         }
         final HomeView before = current.get();
         final Consumer<HomeView> persist = updated -> {
-            setView.accept(updated);
             updated.save(PreferenceManager.getDefaultSharedPreferences(activity));
+            setView.accept(updated);
         };
+        // A TV's panel stands at the screen's end with nothing dimmed, so the games beside it show each change at once.
         // Off a phone View sits in the top row: its panel hangs under it, as the PC sheet hangs under the capsule.
-        ActionSheet sheet = GlassForm.of(activity) == GlassForm.PHONE
+        ActionSheet sheet = television ? new ActionSheet(activity, activity.getString(R.string.home_view), true)
+                : GlassForm.of(activity) == GlassForm.PHONE
                 ? new ActionSheet(activity, activity.getString(R.string.home_view))
                 : ActionSheet.under(activity, activity.getString(R.string.home_view),
                         activity.findViewById(R.id.console_view));
@@ -88,6 +90,8 @@ public final class HomeViewSheet {
         }
         sheet.setOnClosed(() -> {
             viewSheet = null;
+            // A TV's Home took each change while the sheet was open.
+            if (television) return;
             HomeView after = current.get();
             if (!after.equals(before) && !activity.isFinishing() && !activity.isDestroyed()) {
                 after.save(PreferenceManager.getDefaultSharedPreferences(activity));
@@ -99,7 +103,7 @@ public final class HomeViewSheet {
 
     /**
      * A TV's sheet: one row per setting, its name and then all its choices as a strip of pills, the chosen one filled.
-     * Left and right on the D-pad move the choice, A moves it on; up and down go to the next setting.
+     * Left and right on the D-pad move the choice, OK closes the sheet; up and down go to the next setting.
      * Sort by names each sort with its way ("A to Z", "Z to A", "Recent", "Oldest").
      */
     private void addSettingRows(ActionSheet sheet, Supplier<HomeView> current, Consumer<HomeView> persist,
@@ -270,7 +274,8 @@ public final class HomeViewSheet {
             choose.accept(Math.floorMod(at.getAsInt() + by, icons.length));
             refresh.run();
         };
-        row.setOnClickListener(v -> step.accept(1));
+        // OK takes what the row shows and closes the sheet; left and right change it.
+        row.setOnClickListener(v -> sheet.dismiss());
         row.setOnKeyListener((v, code, event) -> {
             int by = code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 0;
             if (by == 0) return false;

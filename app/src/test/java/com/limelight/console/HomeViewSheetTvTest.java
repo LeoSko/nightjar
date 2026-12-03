@@ -224,7 +224,23 @@ public class HomeViewSheetTvTest {
         });
     }
 
-    /** Right on a row moves its choice on; Down goes to the next row; the choice is stored once the sheet closes. */
+    /** OK takes the choice the row shows and closes the sheet, as Enter does: it neither moves the choice nor drops it. */
+    @Test
+    public void okKeepsTheChoiceAndClosesTheSheet() {
+        withSheet((home, sheet) -> {
+            MenuRow layout = row(sheet, home, R.string.home_view_layout);
+            assertTrue(layout.requestFocus());
+            layout.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT));
+            layout.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT));
+            HomeView.Layout chosen = home.view().layout;
+            layout.performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("OK closes the sheet", !sheet.isShowing());
+            assertEquals(chosen, HomeView.read(PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication()), true).layout);
+        });
+    }
+
+    /** Right on a row moves its choice on and stores it at once; Down goes to the next row. */
     @Test
     public void rightMovesTheChoiceAndDownTheRow() {
         HomeView[] before = new HomeView[1];

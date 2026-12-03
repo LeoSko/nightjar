@@ -65,6 +65,20 @@ final class HomeFocusManager {
         lastWidthPx = 0;
     }
 
+    /** Shows the host's view in the list already built: the shelves' group and card size, or the grid's layout and size. */
+    void applyView() {
+        HomeView view = host.view();
+        ConsoleHomeAdapter shelves = host.shelves();
+        if (shelves != null) {
+            shelves.setGroup(view.group);
+            shelves.setCardScale(view.size.scale);
+            return;
+        }
+        host.adapter().setListLayout(view.layout == HomeView.Layout.LIST);
+        resetWidth();
+        fitColumns(host.list().getWidth());
+    }
+
     /** Headers take the whole row; wide cards take two columns, or the whole row when it has at most three (and pair up on TV). */
     static int spanOf(int viewType, int columns, boolean television) {
         switch (viewType) {

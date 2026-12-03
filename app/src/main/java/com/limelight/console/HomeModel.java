@@ -247,6 +247,8 @@ public final class HomeModel {
     static final String COLLECTION_FILTER = "collection:";
     /** The games in no collection, offered beside collections. */
     public static final String FILTER_NO_COLLECTION = "no-collection";
+    /** The games not added of one collection, by the name after this: a kind of game to add. */
+    static final String UNADDED_COLLECTION_FILTER = "unadded-collection:";
     /** The games hidden on this device, offered when there are any. */
     public static final String FILTER_HIDDEN = "hidden";
     static final String HIDDEN_KEY = "hidden:";
@@ -268,7 +270,8 @@ public final class HomeModel {
 
     /** The cards of {@link #allGames} under a filter chip. A collection's are its group's, as the shared code groups them. */
     List<GameCard> cardsUnder(String filter) {
-        if (filter != null && (FILTER_NO_COLLECTION.equals(filter) || filter.startsWith(COLLECTION_FILTER))) {
+        if (filter != null && (FILTER_NO_COLLECTION.equals(filter) || filter.startsWith(COLLECTION_FILTER)
+                || filter.startsWith(UNADDED_COLLECTION_FILTER))) {
             List<GameCard> cards = grouped.get(filter);
             return cards == null ? Collections.emptyList() : cards;
         }
@@ -482,11 +485,16 @@ public final class HomeModel {
     }
 
     private static List<GameCard> shownGames(List<GameCard> allGames) {
-        List<GameCard> shown = new ArrayList<>();
+        return gamesAdded(allGames, true);
+    }
+
+    /** The cards of {@link #allGames} not hidden: the added ones, or the ones not added. */
+    private static List<GameCard> gamesAdded(List<GameCard> allGames, boolean added) {
+        List<GameCard> games = new ArrayList<>();
         for (GameCard card : allGames) {
-            if (!card.notAdded() && !card.hidden()) shown.add(card);
+            if (card.notAdded() != added && !card.hidden()) games.add(card);
         }
-        return shown;
+        return games;
     }
 
     private static List<List<String>> namesOf(List<GameCard> cards) {
@@ -635,18 +643,28 @@ public final class HomeModel {
             }
             hosts.add(new HostCard(host.uuid, host.name, line, count, online));
         }
-        List<CollectionGroups.Group> groups = CollectionGroups.of(namesOf(shownGames(allGames)));
+        List<GameCard> shown = shownGames(allGames);
+        List<CollectionGroups.Group> groups = CollectionGroups.of(namesOf(shown));
+        // The games to add by kind: their collections, each a chip after Not added; Not added itself holds the rest.
+        List<GameCard> toAdd = gamesAdded(allGames, false);
+        List<CollectionGroups.Group> kinds = new ArrayList<>();
+        for (CollectionGroups.Group group : CollectionGroups.of(namesOf(toAdd))) {
+            if (group.name != null) kinds.add(group);
+        }
+        Map<String, List<GameCard>> grouped = new HashMap<>();
+        groupCards(grouped, shown, groups, COLLECTION_FILTER);
+        groupCards(grouped, toAdd, kinds, UNADDED_COLLECTION_FILTER);
         return new HomeModel(favourites, continuePlaying, library, hosts, rows, allGames,
-                HomeRows.filtersOf(allGames, groups), groupedCards(shownGames(allGames), groups), only);
+                HomeRows.filtersOf(allGames, groups, kinds), grouped, only);
     }
 
-    private static Map<String, List<GameCard>> groupedCards(List<GameCard> shown, List<CollectionGroups.Group> groups) {
-        Map<String, List<GameCard>> grouped = new HashMap<>();
+    /** Puts each group's cards into {@code grouped} under its chip's key: {@code prefix} and its name. */
+    private static void groupCards(Map<String, List<GameCard>> grouped, List<GameCard> games,
+                                   List<CollectionGroups.Group> groups, String prefix) {
         for (CollectionGroups.Group group : groups) {
             List<GameCard> cards = new ArrayList<>(group.games.length);
-            for (int at : group.games) cards.add(shown.get(at));
-            grouped.put(group.name == null ? FILTER_NO_COLLECTION : COLLECTION_FILTER + group.name, cards);
+            for (int at : group.games) cards.add(games.get(at));
+            grouped.put(group.name == null ? FILTER_NO_COLLECTION : prefix + group.name, cards);
         }
-        return grouped;
     }
 }

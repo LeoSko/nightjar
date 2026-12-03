@@ -167,7 +167,9 @@ final class HomeRows {
         return sorted;
     }
 
-    static List<HomeModel.Filter> filtersOf(List<HomeModel.GameCard> allGames, List<CollectionGroups.Group> groups) {
+    /** {@code kinds} are the collections of the games not added, each a chip right after Not added. */
+    static List<HomeModel.Filter> filtersOf(List<HomeModel.GameCard> allGames, List<CollectionGroups.Group> groups,
+                                            List<CollectionGroups.Group> kinds) {
         int added = 0, installed = 0, other = 0, unadded = 0, hidden = 0;
         Map<String, Integer> stores = new LinkedHashMap<>();
         Map<String, String> names = new HashMap<>();
@@ -206,6 +208,9 @@ final class HomeRows {
                     : new HomeModel.Filter(HomeModel.COLLECTION_FILTER + group.name, group.name, group.games.length));
         }
         if (unadded > 0) filters.add(new HomeModel.Filter(HomeModel.FILTER_UNADDED, null, unadded));
+        for (CollectionGroups.Group kind : kinds) {
+            filters.add(new HomeModel.Filter(HomeModel.UNADDED_COLLECTION_FILTER + kind.name, kind.name, kind.games.length));
+        }
         if (hidden > 0) filters.add(new HomeModel.Filter(HomeModel.FILTER_HIDDEN, null, hidden));
         return filters;
     }

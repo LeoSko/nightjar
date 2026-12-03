@@ -521,6 +521,31 @@ public class HomeLibraryRowsTest {
     }
 
     @Test
+    public void eachKindOfGameToAddIsAChipAfterNotAddedHoldingOnlyItsGames() throws Exception {
+        // As the Sunshine catalog lists them: an install id of its own, not added, a collection per kind.
+        tower(Collections.singletonList("library.unadded"),
+                in(game(1, "Portal", "steam", true, null), "Couch co-op"),
+                in(found("It Takes Two", "steam").replace("\"install_id\":null", "\"install_id\":\"store-1\""),
+                        "To add: Couch co-op", "To add: Trending"),
+                in(found("Elden Ring", "steam").replace("\"install_id\":null", "\"install_id\":\"store-2\""),
+                        "To add: RPG", "To add: Trending"),
+                found("Celeste", "gog"));
+        HomeModel model = model();
+        List<String> filters = new ArrayList<>();
+        for (HomeModel.Filter filter : model.filters) filters.add(filter.key + "=" + filter.count);
+        assertEquals(Arrays.asList("all=1", "store:steam=1", "collection:Couch co-op=1", "unadded=3", "unadded-collection:To add: Couch co-op=1",
+                "unadded-collection:To add: RPG=1", "unadded-collection:To add: Trending=2"), filters);
+        String trending = HomeModel.UNADDED_COLLECTION_FILTER + "To add: Trending";
+        assertEquals("To add: Trending", AllGamesActivity.filterOf(model, trending).storeName);
+        assertEquals(Arrays.asList("Elden Ring", "It Takes Two"), titles(AllGamesActivity.cardsOf(model, trending)));
+        assertEquals(Collections.singletonList("Elden Ring"),
+                titles(AllGamesActivity.cardsOf(model, HomeModel.UNADDED_COLLECTION_FILTER + "To add: RPG")));
+        assertEquals("an added game's collection keeps only added games", Collections.singletonList("Portal"),
+                titles(AllGamesActivity.cardsOf(model, HomeModel.COLLECTION_FILTER + "Couch co-op")));
+        assertEquals(3, AllGamesActivity.cardsOf(model, HomeModel.FILTER_UNADDED).size());
+    }
+
+    @Test
     public void aRunningHiddenGameStaysUnderContinuePlayingAndItsCardShowsItAgain() throws Exception {
         tower(Collections.emptyList(), game(1, "Alpha", "steam", true, null), game(2, "Beta", "steam", true, null));
         HomeModel before = model();

@@ -242,10 +242,7 @@ public final class HomeModel {
 
     /** The row with this key, or null. */
     public LibraryRow row(String key) {
-        for (LibraryRow row : rows) {
-            if (row.key.equals(key)) return row;
-        }
-        return null;
+        return rows.stream().filter(row -> row.key.equals(key)).findFirst().orElse(null);
     }
 
     public boolean isEmpty() {

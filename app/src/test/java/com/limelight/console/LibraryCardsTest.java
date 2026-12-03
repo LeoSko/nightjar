@@ -342,9 +342,9 @@ public class LibraryCardsTest {
         assertEquals(Arrays.asList("Doom", "Portal"), titles(AllGamesActivity.cardsOf(model, "store:steam")));
         assertEquals(Arrays.asList("Desktop", "Hades", "Portal"), titles(AllGamesActivity.cardsOf(model, "installed")));
         assertEquals(Arrays.asList("Celeste"), titles(AllGamesActivity.cardsOf(model, "unadded")));
-        assertEquals("Steam", AllGamesActivity.labelOf(context, AllGamesActivity.filterOf(model, "store:steam")).toString());
+        assertEquals("Steam", AllGamesChips.labelOf(context, AllGamesActivity.filterOf(model, "store:steam")).toString());
         assertEquals(context.getString(R.string.console_row_other),
-                AllGamesActivity.labelOf(context, AllGamesActivity.filterOf(model, "other")).toString());
+                AllGamesChips.labelOf(context, AllGamesActivity.filterOf(model, "other")).toString());
         assertNull(AllGamesActivity.filterOf(model, "store:gog"));
     }
 

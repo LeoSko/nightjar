@@ -134,7 +134,7 @@ public class HomeViewTest {
     @Test
     public void smallerCardsFitMoreColumns() {
         // A 411 dp phone: three columns as before at the medium size.
-        assertEquals(ConsoleHomeActivity.columnsFor(411), ConsoleHomeActivity.columnsFor(411, HomeView.Size.MEDIUM));
+        assertEquals(HomeFocusManager.columnsFor(411, HomeView.Size.MEDIUM), ConsoleHomeActivity.columnsFor(411, HomeView.Size.MEDIUM));
         assertEquals(3, ConsoleHomeActivity.columnsFor(411, HomeView.Size.MEDIUM));
         assertEquals(4, ConsoleHomeActivity.columnsFor(411, HomeView.Size.SMALL));
         assertEquals(2, ConsoleHomeActivity.columnsFor(411, HomeView.Size.LARGE));

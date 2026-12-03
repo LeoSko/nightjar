@@ -57,6 +57,13 @@ abstract class HomeHeroViews {
         });
     }
 
+    /** The more key, X or Menu, opens the game's menu when it comes up; whether the key was one of them. */
+    boolean more(int keyCode, KeyEvent event) {
+        if (!InputSource.isMoreKey(event) && keyCode != KeyEvent.KEYCODE_BUTTON_X && keyCode != KeyEvent.KEYCODE_MENU) return false;
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && game != null) listener.onGameMenu(game);
+        return true;
+    }
+
     /**
      * The hero is about this game now: its name, one line of what is known about it, and whose art the stage shows.
      * {@code keepLine} keeps the line's place when there is nothing to say, where games change under a finger.
@@ -136,12 +143,6 @@ abstract class HomeHeroViews {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) step(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
                 return true;
             });
-        }
-
-        private boolean more(int keyCode, KeyEvent event) {
-            if (!InputSource.isMoreKey(event) && keyCode != KeyEvent.KEYCODE_BUTTON_X && keyCode != KeyEvent.KEYCODE_MENU) return false;
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && game != null) listener.onGameMenu(game);
-            return true;
         }
 
         /** Moves to the game {@code by} away, past the ends nowhere. */
@@ -277,11 +278,7 @@ abstract class HomeHeroViews {
             quit.setOnClickListener(v -> {
                 if (game != null) listener.onHeroQuit(game);
             });
-            View.OnKeyListener more = (v, keyCode, event) -> {
-                if (!InputSource.isMoreKey(event) && keyCode != KeyEvent.KEYCODE_BUTTON_X && keyCode != KeyEvent.KEYCODE_MENU) return false;
-                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && game != null) listener.onGameMenu(game);
-                return true;
-            };
+            View.OnKeyListener more = (v, keyCode, event) -> more(keyCode, event);
             play.setOnKeyListener(more);
             cover.setOnKeyListener(more);
             favourite.setOnKeyListener(more);

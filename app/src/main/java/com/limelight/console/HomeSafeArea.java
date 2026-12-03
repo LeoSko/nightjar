@@ -11,6 +11,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.limelight.R;
 import com.limelight.ui.GlassForm;
 
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
+
 /**
  * Home's places inside the safe area: the lists run edge to edge under the chrome, their padding and the chrome keep
  * the safe area. The top row, the hero, the banner, the set-up card, search and the hints stand where the form factor
@@ -24,31 +27,31 @@ final class HomeSafeArea {
     private final View bottomRow;
     private final View card;
     private final int listInset;
-    private HomeSearch search;
+    private final Supplier<HomeSearch> search;
+    /** Told the list's top under the top row once the list has its padding; -1 on a TV, whose layout sets it. */
+    private final IntConsumer listPlaced;
     private boolean bannerRestsOnHints;
 
-    HomeSafeArea(Activity activity, GlassForm form, RecyclerView list, int listInset) {
+    HomeSafeArea(Activity activity, GlassForm form, RecyclerView list, int listInset, Supplier<HomeSearch> search,
+                 IntConsumer listPlaced) {
         this.activity = activity;
         this.form = form;
         this.list = list;
         this.listInset = listInset;
+        this.search = search;
+        this.listPlaced = listPlaced;
         topRow = activity.findViewById(R.id.home_top_row);
         bottomRow = activity.findViewById(R.id.home_bottom_row);
         card = activity.findViewById(R.id.home_setup_card);
     }
 
-    /** The search's results keep to the list's padding. */
-    void setSearch(HomeSearch search) {
-        this.search = search;
-    }
-
-    /** Places everything for this safe area; the list's top under the top row, or -1 on a TV, whose layout sets it. */
-    int place(int left, int top, int right, int bottom) {
+    /** Places everything for this safe area. */
+    void place(int left, int top, int right, int bottom) {
         if (form == GlassForm.TELEVISION) {
             placeTelevision(left, top, right, bottom);
-            return -1;
+        } else {
+            placeTouch(left, top, right, bottom);
         }
-        return placeTouch(left, top, right, bottom);
     }
 
     private void placeTelevision(int left, int top, int right, int bottom) {
@@ -80,10 +83,11 @@ final class HomeSafeArea {
         list.setPadding(left + listInset, list.getPaddingTop(), right + listInset, list.getPaddingBottom());
         ViewGroup.MarginLayoutParams row = (ViewGroup.MarginLayoutParams) topRow.getLayoutParams();
         placeSearch(left, right, top + row.topMargin, bottom + res.getDimensionPixelSize(R.dimen.space_xl), row.getMarginStart());
+        listPlaced.accept(-1);
     }
 
-    /** A phone's and a handheld's places; the list's top under the top row. */
-    private int placeTouch(int left, int top, int right, int bottom) {
+    /** A phone's and a handheld's places. */
+    private void placeTouch(int left, int top, int right, int bottom) {
         android.content.res.Resources res = activity.getResources();
         int edge = res.getDimensionPixelSize(R.dimen.glass_edge);
         int capsule = res.getDimensionPixelSize(R.dimen.glass_capsule);
@@ -112,6 +116,7 @@ final class HomeSafeArea {
                 : bottom + res.getDimensionPixelSize(R.dimen.nj_size_tab_bar_height)
                         + res.getDimensionPixelSize(R.dimen.space_s) + 2 * res.getDimensionPixelSize(R.dimen.space_xl);
         list.setPadding(left + listInset, listTop, right + listInset, foot);
+        listPlaced.accept(listTop);
         // Scrolled, the list fades out under the top row: a bright button never slides whole under the PC capsule.
         if (list instanceof HomeList) {
             list.setVerticalFadingEdgeEnabled(true);
@@ -126,7 +131,6 @@ final class HomeSafeArea {
         }
         placeSearch(left, right, rowTop, foot, res.getDimensionPixelSize(handheld ? R.dimen.space_xl : R.dimen.glass_edge));
         placeHints(rowTop, capsule, bottom, handheld);
-        return listTop;
     }
 
     private void placeSetupCard(int listTop, boolean handheld) {
@@ -158,6 +162,7 @@ final class HomeSafeArea {
         int gap = res.getDimensionPixelSize(R.dimen.space_s);
         ViewGroup.MarginLayoutParams bar = (ViewGroup.MarginLayoutParams) activity.findViewById(R.id.home_search_bar).getLayoutParams();
         bar.setMargins(left + side, rowTop, right + side, 0);
+        HomeSearch search = this.search.get();
         if (search == null) return;
         // The covers line up under the field: each card stands in its slot by this much on every side.
         int inset = res.getDimensionPixelSize(R.dimen.space_s);

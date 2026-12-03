@@ -600,6 +600,6 @@ public class HomeViewScreenTest {
             assertEquals(1, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.COVER_GAME, columns, true));
         }
         // A phone and a tablet keep their wide cards as they were.
-        assertEquals(2, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.HOST, 6));
+        assertEquals(2, HomeFocusManager.spanOf(ConsoleHomeListAdapter.HOST, 6, false));
     }
 }

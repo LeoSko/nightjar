@@ -60,7 +60,10 @@ final class HomeChrome {
         this.list = list;
         android.content.res.Resources res = activity.getResources();
         form = GlassForm.of(activity);
-        safeArea = new HomeSafeArea(activity, form, list, listInset(res, form, shelves));
+        safeArea = new HomeSafeArea(activity, form, list, listInset(res, form, shelves), () -> search, placed -> {
+            if (placed >= 0) listTop = placed;
+            fitSetupCard();
+        });
         if (form == GlassForm.TELEVISION) {
             // Home's content doesn't clip its children, for the focus rings: the list does, at its own top, so scrolled
             // shelves never draw over the hero and the top row.
@@ -94,7 +97,7 @@ final class HomeChrome {
             }
         });
         list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> followList());
-        host.setSafeAreaListener(this::onSafeArea);
+        host.setSafeAreaListener(safeArea::place);
         probe = GlassProbe.start(activity, tier, this::stepDown);
     }
 
@@ -123,7 +126,6 @@ final class HomeChrome {
     /** The search's results keep to the list's padding. */
     void setSearch(HomeSearch search) {
         this.search = search;
-        safeArea.setSearch(search);
     }
 
     /** The backdrop bakes for this look and fades to the canvas where this layout's lists begin. */
@@ -346,13 +348,6 @@ final class HomeChrome {
         if (searching) return height;
         if (first == null) return rows == 0 ? 0 : height;
         return Math.max(0, Math.min(height, rest - first.getTop()));
-    }
-
-    /** The lists run edge to edge under the chrome; their padding and the chrome keep the safe area. */
-    private void onSafeArea(int left, int top, int right, int bottom) {
-        int placed = safeArea.place(left, top, right, bottom);
-        if (placed >= 0) listTop = placed;
-        fitSetupCard();
     }
 
 

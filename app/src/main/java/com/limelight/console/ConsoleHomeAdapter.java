@@ -207,14 +207,14 @@ final class ConsoleHomeAdapter extends ShelfCursors {
         notifyDataSetChanged();
     }
 
-    /** Library covers are this tall (a phone's cover 4/3, a TV poster 3/2). */
-    void setCoverHeight(int px) {
-        if (env.setCoverHeight(px)) notifyDataSetChanged();
-    }
-
     /** True while a key is held down along the cards, or the next one is a moment away from the last. */
     boolean isFastTravel() {
         return env.fastTravel();
+    }
+
+    /** Library covers are this tall (a phone's cover 4/3, a TV poster 3/2). */
+    void setCoverHeight(int px) {
+        if (env.setCoverHeight(px)) notifyDataSetChanged();
     }
 
     void submit(HomeModel model) {

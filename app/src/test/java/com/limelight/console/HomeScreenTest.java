@@ -83,10 +83,10 @@ public class HomeScreenTest {
     @Test
     public void headersTakeTheRowAndCardsKeepTheirPlaceAtEveryWidth() {
         for (int columns : new int[]{2, 3, 4, 6, 8}) {
-            assertEquals(columns, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.HEADER, columns));
-            assertEquals(1, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.COVER_GAME, columns));
-            int wide = ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.WIDE_GAME, columns);
-            assertEquals(wide, ConsoleHomeActivity.spanOf(ConsoleHomeListAdapter.HOST, columns));
+            assertEquals(columns, HomeFocusManager.spanOf(ConsoleHomeListAdapter.HEADER, columns, false));
+            assertEquals(1, HomeFocusManager.spanOf(ConsoleHomeListAdapter.COVER_GAME, columns, false));
+            int wide = HomeFocusManager.spanOf(ConsoleHomeListAdapter.WIDE_GAME, columns, false);
+            assertEquals(wide, HomeFocusManager.spanOf(ConsoleHomeListAdapter.HOST, columns, false));
             assertEquals("wide cards fill rows evenly", 0, columns % wide);
         }
     }
@@ -114,12 +114,12 @@ public class HomeScreenTest {
 
     @Test
     public void columnsFollowTheWidthAndStayEvenFromFour() {
-        assertEquals(2, ConsoleHomeActivity.columnsFor(320));
-        assertEquals(2, ConsoleHomeActivity.columnsFor(389));
-        assertEquals(3, ConsoleHomeActivity.columnsFor(411));
-        assertEquals(4, ConsoleHomeActivity.columnsFor(700));
-        assertEquals(6, ConsoleHomeActivity.columnsFor(900));
-        assertEquals(8, ConsoleHomeActivity.columnsFor(1100));
+        assertEquals(2, HomeFocusManager.columnsFor(320, HomeView.Size.MEDIUM));
+        assertEquals(2, HomeFocusManager.columnsFor(389, HomeView.Size.MEDIUM));
+        assertEquals(3, HomeFocusManager.columnsFor(411, HomeView.Size.MEDIUM));
+        assertEquals(4, HomeFocusManager.columnsFor(700, HomeView.Size.MEDIUM));
+        assertEquals(6, HomeFocusManager.columnsFor(900, HomeView.Size.MEDIUM));
+        assertEquals(8, HomeFocusManager.columnsFor(1100, HomeView.Size.MEDIUM));
     }
 
     @Test

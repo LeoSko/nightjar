@@ -123,11 +123,6 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         if (television) env.focus = listener;
     }
 
-    /** True while a key is held down along the cards, or the next one is a moment away from the last. */
-    boolean isFastTravel() {
-        return env.fastTravel();
-    }
-
     /** The item a TV card binds, or null for a header or out of range. */
     ShelfAdapter.Item itemAt(int position) {
         if (position < 0 || position >= rows.size() || rows.get(position).type == HEADER) return null;
@@ -378,5 +373,10 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
 
     private HomeCardHolder holder(View view, boolean cover) {
         return new HomeCardHolder(env, view, cover, television);
+    }
+
+    /** Whether the cards move fast now, as {@link ShelfAdapter.Env#fastTravel} says. */
+    boolean isFastTravel() {
+        return env.fastTravel();
     }
 }

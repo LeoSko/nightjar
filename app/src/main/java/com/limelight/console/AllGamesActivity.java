@@ -1,18 +1,9 @@
 package com.limelight.console;
 
-import android.app.Activity;
-import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.preference.PreferenceManager;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.TextPaint;
-import android.text.style.CharacterStyle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -22,57 +13,35 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.button.MaterialButton;
-import com.limelight.LimeLog;
 import com.limelight.R;
-import com.limelight.computers.ComputerManagerService;
-import com.limelight.computers.HostActions;
-import com.limelight.nativeapi.ConsoleRepository;
 import com.limelight.nativeapi.ConsoleSnapshot;
-import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.ui.GlassForm;
-import com.limelight.ui.NavigationDialogBuilder;
-import com.limelight.ui.NightjarActivity;
 import com.limelight.ui.ShellBar;
 import com.limelight.ui.TopAppBar;
-import com.limelight.utils.FrontendSync;
 import com.limelight.utils.UiHelper;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * All games: every game of the paired hosts as one poster grid, under a filter for each source the library has (All,
  * Installed, each store, Other apps, Not added). A row's "All N" tile on Home opens it under that row's filter. It
  * paints what is saved first and refreshes from the hosts once each time it comes to the front.
  */
-public class AllGamesActivity extends NightjarActivity implements HostFeed.Listener {
+public class AllGamesActivity extends LibraryActivity {
     /** The filter to start under: {@link LibraryFilter#ALL}, "store:steam", ... */
     public static final String EXTRA_FILTER = "filter";
     static final int MAX_COLUMNS = 6;
-    private static final int COVER_WIDTH_DP = 140;
     /** How far a focused TV poster's glow reaches past its 24 dp bleed: the grid's frame keeps that much room. */
     static final int GLOW_ROOM_DP = 40;
     /** A TV's safe edge, the usual overscan margin: this share of the screen's height in from its bottom. */
     static final float SAFE_EDGE = 0.05f;
     /** The room a focused TV row keeps between its glow and the frame's bottom. */
     static final int FIT_ROOM_DP = 4;
-    private static final long DEBOUNCE_MS = 250;
     private static final String SHELF = "all-games";
     private static final String STATE_QUERY = "query";
+    private static final long RESUME_REFRESH_MS = 500L;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
-        Thread thread = new Thread(r, "all-games");
-        thread.setDaemon(true);
-        return thread;
-    });
-    private HostFeed feed;
     private ShelfAdapter.Env env;
     private ShelfAdapter adapter;
     private GridLayoutManager grid;
@@ -81,24 +50,12 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
     private AllGamesFactFilter factFilter;
     private RecyclerView list;
     private LinearLayout filterRow;
-    private View loading;
     private View empty;
     private TextView focusMeta;
     private TextView focusTitle;
-    private volatile ConsoleRepository repository;
-    private CoverLoaders covers;
-    private HomeModel model = HomeModel.empty();
-    /** Home's View, whose Sort by and Order All games follows. */
-    private HomeView view = HomeView.defaults(false);
     private String filter = LibraryFilter.ALL;
-    private String filterSignature;
-    private String refreshedSignature;
-    /** What the last reload drew the PCs from; a poll that brings nothing else does not reload. */
-    private final HostsDrawn drawn = new HostsDrawn();
-    private static final long RESUME_REFRESH_MS = 500L;
-    private int generation;
-    private boolean shown;
-    private boolean pausedOnce;
+    private AllGamesChips chips;
+    private final AllGamesMenu menu = new AllGamesMenu(this);
     private boolean loaded;
     private boolean focusPending = true;
     /** The card that has focus last, by key and place; a bind keeps focus on it even before the grid lays out. */
@@ -106,69 +63,15 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
     private int focusedAt = -1;
     /** Each focus request outdates the ones still posted. */
     private int focusTicket;
-    private final Runnable reload = this::reloadNow;
-    private final Runnable followUpRefresh = () -> {
-        if (!shown || isFinishing() || isDestroyed()) return;
-        if (feed != null) HostFeed.invalidateRecentStreams(feed.binder());
-        refreshedSignature = null;
-        reloadNow();
-    };
-
-    /** The data behind the screen; the debug demo overrides this with canned hosts. */
-    protected ConsoleRepository createRepository(String uniqueId) {
-        return ConsoleRepository.create(this, uniqueId);
-    }
-
-    /** The screen a game opens; the debug demo returns its own. */
-    protected Class<? extends GameDetailActivity> detailActivity() {
-        return GameDetailActivity.class;
-    }
-
-    /** The games this screen is adding on a host now; see {@link GameOpener.Screen#adding}. */
-    private final Set<String> adding = new HashSet<>();
-    private final GameOpener.Screen opener = new GameOpener.Screen() {
-        @Override public Activity activity() { return AllGamesActivity.this; }
-        @Override public ConsoleRepository repository() { return repository; }
-        @Override public ComputerDetails host(String uuid) { return feed.host(uuid); }
-        @Override public Class<? extends GameDetailActivity> detailActivity() { return AllGamesActivity.this.detailActivity(); }
-        @Override public Set<String> adding() { return adding; }
-        @Override public void onAdded() {
-            refreshedSignature = null;
-            scheduleReload();
-        }
-    };
-
-    /** The PC capsule's options act through these, as on Home. */
-    private final HostActions hostActions = new HostActions(this, new HostActions.Callbacks() {
-        @Override public ComputerManagerService.ComputerManagerBinder binder() { return feed == null ? null : feed.binder(); }
-        @Override public boolean isForeground() { return shown; }
-        @Override public void onPaired(ComputerDetails computer) { }
-        @Override public void onRemoved(ComputerDetails computer) {
-            feed.forget(computer.uuid);
-            refreshedSignature = null;
-            scheduleReload();
-        }
-        @Override public void onRenamed(ComputerDetails computer) {
-            refreshedSignature = null;
-            scheduleReload();
-        }
-        @Override public void onWakeSent(ComputerDetails computer) { }
-        // A form change waited for the wake.
-        @Override public void onWakeEnded(ComputerDetails computer) { followFormSoon(); }
-        @Override public void pausePolling() { feed.pause(); }
-        @Override public void resumePolling() { if (shown) feed.resume(); }
-    });
-    private HostCapsule capsule;
     private View topRow;
     private View tools;
 
-    /** Its chrome follows the form: a rotation into another form lays it out again. */
-    @Override
-    protected boolean followsForm() {
-        return true;
+    public AllGamesActivity() {
+        super("all-games", "All games", RESUME_REFRESH_MS);
+        view = HomeView.defaults(false);
     }
 
-    /** A pairing or a wake from the PC capsule keeps this screen until it is done; it then follows the form. */
+    /** The PC capsule's pairing, wake or error dialog holds the page in its form until it closes. */
     @Override
     protected boolean holdsForm() {
         return hostActions.isPairing() || hostActions.isWaking() || hostActions.isShowingError();
@@ -199,8 +102,8 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         feed = new HostFeed(this, this);
         env = new ShelfAdapter.Env(this, null, feed::host, new ConsoleHomeAdapter.Listener() {
             @Override public void onGame(GameCard card) { GameOpener.open(opener, worker, card); }
-            @Override public void onGameMenu(GameCard card) { askFavourite(card); }
-            @Override public void onGameToggleFavourite(GameCard card) { setFavourite(card, !card.favourite); }
+            @Override public void onGameMenu(GameCard card) { menu.ask(card); }
+            @Override public void onGameToggleFavourite(GameCard card) { menu.setFavourite(card, !card.favourite); }
             @Override public void onHost(HostCard card) { }
             @Override public void onHostOptions(HostCard card) { }
         });
@@ -229,17 +132,9 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         list.setAdapter(adapter);
         tvFrame = new AllGamesTvFrame(this, isTelevision(), list, grid, adapter, env);
         tvFrame.install();
+        chips = new AllGamesChips(this, filterRow, this::choose);
         factFilter = new AllGamesFactFilter(this, filterRow, () -> model, () -> filter, this::bindGrid);
-        capsule = new HostCapsule(this, findViewById(android.R.id.content), findViewById(R.id.all_games_pc), new HostCapsule.Screen() {
-            @Override public HomeModel model() { return model; }
-            @Override public ComputerDetails host(String uuid) { return feed.host(uuid); }
-            @Override public ComputerManagerService.ComputerManagerBinder binder() { return feed.binder(); }
-            @Override public HostActions actions() { return hostActions; }
-            @Override public void setHostFilter(String uuid) {
-                HomeHostFilter.set(AllGamesActivity.this, uuid);
-                scheduleReload();
-            }
-        });
+        setUpCapsule(findViewById(android.R.id.content), findViewById(R.id.all_games_pc));
         searchBar = new AllGamesSearchBar(this, topRow, tools, () -> focusPending = false,
                 this::bindGrid, this::focusFirstMatch);
         searchBar.install(state != null ? state.getString(STATE_QUERY) : null);
@@ -313,36 +208,21 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
     @Override
     protected void onResume() {
         super.onResume();
-        shown = true;
         ShellBar.refresh(this);
-        feed.prune();
-        feed.resume();
-        refreshedSignature = null;
+        resumeFeed();
         scheduleReload();
-        handler.removeCallbacks(followUpRefresh);
-        if (pausedOnce) {
-            handler.postDelayed(followUpRefresh, RESUME_REFRESH_MS);
-        }
     }
 
     @Override
     protected void onPause() {
-        shown = false;
-        pausedOnce = true;
-        feed.pause();
-        handler.removeCallbacks(followUpRefresh);
-        handler.removeCallbacks(reload);
+        pauseFeed();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
-        handler.removeCallbacksAndMessages(null);
         if (factFilter != null) factFilter.destroy();
-        hostActions.destroy();
-        feed.unbind();
-        worker.shutdownNow();
-        if (covers != null) covers.release();
+        destroyFeed();
         super.onDestroy();
     }
 
@@ -352,74 +232,13 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         if (drawn.changed(feed.hosts(), false)) scheduleReload();
     }
 
-    private void scheduleReload() {
-        handler.removeCallbacks(reload);
-        handler.postDelayed(reload, DEBOUNCE_MS);
+    @Override
+    void onCovers(CoverLoaders covers) {
+        env.covers = covers;
     }
 
-    private void reloadNow() {
-        if (!shown || isFinishing() || isDestroyed()) return;
-        String uniqueId = feed.uniqueId();
-        if (uniqueId == null) return;
-        if (repository == null) {
-            repository = createRepository(uniqueId);
-            covers = new CoverLoaders(this, uniqueId, COVER_WIDTH_DP);
-            env.covers = covers;
-        }
-        final ConsoleRepository repo = repository;
-        final List<ComputerDetails> hosts = feed.hosts();
-        drawn.set(hosts, false);
-        final String signature = ConsoleHomeActivity.signature(hosts);
-        final boolean refresh = !signature.equals(refreshedSignature);
-        refreshedSignature = signature;
-        final int mine = ++generation;
-        final Set<String> online = onlineOf(hosts);
-        final String hostFilter = HomeHostFilter.chosen(this);
-        if (refresh) loading.setVisibility(View.VISIBLE);
-        worker.execute(() -> {
-            try {
-                show(mine, HomeModel.of(repo.cached(hosts), online, HomeModel.launchDenied(hosts), hostFilter).sorted(view), !refresh);
-                if (refresh) {
-                    ConsoleSnapshot fresh = repo.refresh(hosts);
-                    show(mine, HomeModel.of(fresh, online, HomeModel.launchDenied(hosts), hostFilter).sorted(view), true);
-                    redrawAtNextPoll(mine);
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                clearRefreshedSignature(mine);
-                redrawAtNextPoll(mine);
-            } catch (RuntimeException e) {
-                LimeLog.warning("All games could not load: " + e);
-                clearRefreshedSignature(mine);
-                show(mine, HomeModel.empty(), true);
-                redrawAtNextPoll(mine);
-            }
-        });
-    }
-
-    /** Clears the refreshed signature if no newer reload took over, so the next poll retries the refresh. */
-    private void clearRefreshedSignature(int mine) {
-        runOnUiThread(() -> {
-            if (mine == generation) refreshedSignature = null;
-        });
-    }
-
-    /** A read of the PCs changed what is saved, and a failed load drew nothing: the next poll draws again, once. */
-    private void redrawAtNextPoll(int mine) {
-        runOnUiThread(() -> {
-            if (mine == generation) drawn.forget();
-        });
-    }
-
-    private static Set<String> onlineOf(List<ComputerDetails> hosts) {
-        Set<String> online = new HashSet<>();
-        for (ComputerDetails host : hosts) {
-            if (host.state == ComputerDetails.State.ONLINE) online.add(host.uuid);
-        }
-        return online;
-    }
-
-    private void show(int mine, HomeModel next, boolean done) {
+    @Override
+    void show(int mine, ConsoleSnapshot snapshot, HomeModel next, boolean noHosts, boolean done) {
         runOnUiThread(() -> {
             if (mine != generation || isFinishing() || isDestroyed()) return;
             model = next;
@@ -454,81 +273,9 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         return query.trim().isEmpty() ? cards : HomeSearch.matches(cards, query);
     }
 
-    /** A chip's name: All, Installed, Games, the store's or collection's, Other apps, Not added or Hidden. */
-    static CharSequence labelOf(Context context, LibraryFilter f) {
-        if (f.storeName != null) return f.storeName;
-        switch (f.key) {
-            case LibraryFilter.INSTALLED:
-                return context.getString(R.string.console_filter_installed);
-            case LibraryFilter.NOT_INSTALLED:
-                return context.getString(R.string.console_chip_not_installed);
-            case LibraryFilter.GAMES:
-                return context.getString(R.string.console_row_games);
-            case LibraryFilter.OTHER:
-                return context.getString(R.string.console_row_other);
-            case LibraryFilter.UNADDED:
-                return context.getString(R.string.console_chip_not_added);
-            case LibraryFilter.NO_COLLECTION:
-                return context.getString(R.string.console_row_no_collection);
-            case LibraryFilter.HIDDEN:
-                return context.getString(R.string.console_filter_hidden);
-            default:
-                return context.getString(R.string.console_filter_all);
-        }
-    }
-
-    /**
-     * The chips, made again only when the library's sources change; when only a count changes the chips keep their
-     * views, and focus, and just say the new count. The chosen one is selected.
-     */
     private void bindFilters() {
-        StringBuilder signature = new StringBuilder();
-        for (LibraryFilter f : model.filters) signature.append(f.key).append(';');
-        if (!signature.toString().equals(filterSignature)) {
-            filterSignature = signature.toString();
-            View focused = filterRow.findFocus();
-            String focusedKey = focused == null ? null : (String) focused.getTag();
-            filterRow.removeAllViews();
-            LayoutInflater inflater = LayoutInflater.from(this);
-            for (LibraryFilter f : model.filters) {
-                MaterialButton chip = (MaterialButton) inflater.inflate(R.layout.view_filter_chip, filterRow, false);
-                chip.setTag(f.key);
-                String store = f.key.startsWith(LibraryFilter.STORE_FILTER)
-                        ? f.key.substring(LibraryFilter.STORE_FILTER.length()) : null;
-                int glyph = Stores.glyph(store);
-                if (glyph != 0) chip.setIconResource(glyph);
-                chip.setOnClickListener(v -> choose(f.key));
-                filterRow.addView(chip);
-                if (f.key.equals(focusedKey)) chip.requestFocus();
-            }
-        }
-        for (int i = 0; i < filterRow.getChildCount() && i < model.filters.size(); i++) {
-            LibraryFilter f = model.filters.get(i);
-            MaterialButton chip = (MaterialButton) filterRow.getChildAt(i);
-            CharSequence label = labelOf(this, f);
-            chip.setText(chipText(label, f.count));
-            chip.setContentDescription(getResources().getQuantityString(R.plurals.console_filter_description,
-                    f.count, label, f.count));
-        }
-        for (int i = 0; i < filterRow.getChildCount(); i++) {
-            View chip = filterRow.getChildAt(i);
-            chip.setSelected(filter.equals(chip.getTag()));
-        }
+        chips.bind(model.filters, filter);
         factFilter.bindFactChips();
-    }
-
-    /** The name, then the count a shade lighter. */
-    private static CharSequence chipText(CharSequence label, int count) {
-        SpannableStringBuilder text = new SpannableStringBuilder(label).append("  ");
-        int start = text.length();
-        text.append(String.format(Locale.getDefault(), "%d", count));
-        text.setSpan(new CharacterStyle() {
-            @Override
-            public void updateDrawState(TextPaint paint) {
-                paint.setAlpha(paint.getAlpha() * 7 / 10);
-            }
-        }, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return text;
     }
 
     private void choose(String key) {
@@ -595,76 +342,13 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
 
     private void focusSelectedChip() {
         focusTicket++;
-        for (int i = 0; i < filterRow.getChildCount(); i++) {
-            View chip = filterRow.getChildAt(i);
-            if (chip.isSelected()) {
-                chip.requestFocus();
-                return;
-            }
-        }
+        chips.focusSelected();
     }
 
     /** The line over the grid: the focused game's store, state and host, and its title. */
     private void showFocused(GameCard card) {
         focusMeta.setText(card == null ? "" : CardText.metaOf(this, card));
         focusTitle.setText(card == null ? "" : card.title);
-    }
-
-    private void askFavourite(GameCard card) {
-        if (repository == null || card.notAdded()) return;
-        boolean remove = card.favourite;
-        List<ConsoleSnapshot.Source> copies = model.copiesOf(card);
-        boolean hide = !card.hidden();
-        CharSequence star = getString(remove ? R.string.console_favourite_remove : R.string.console_favourite_add);
-        CharSequence hiding = getString(hide ? R.string.applist_menu_hide_app : R.string.applist_menu_show_app);
-        CharSequence openPlay = OpenPlay.menuLabel(this, card.hostUuid, card.appId,
-                card.source != null ? card.source.stableId() : "");
-        UiHelper.showDialog(this, new NavigationDialogBuilder(this)
-                .setTitle(card.title)
-                .setItems(copies.isEmpty() ? new CharSequence[]{star, openPlay}
-                        : new CharSequence[]{star, openPlay, hiding}, (dialog, which) -> {
-                    if (which == 0) {
-                        setFavourite(card, !remove);
-                    } else if (which == 1) {
-                        OpenPlay.toggle(this, card.hostUuid, card.hostName, card.appId,
-                                card.source != null ? card.source.stableId() : "", card.title);
-                    } else {
-                        setHidden(copies, hide);
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null).create());
-    }
-
-    private void setHidden(List<ConsoleSnapshot.Source> copies, boolean hide) {
-        final ConsoleRepository repo = repository;
-        if (repo == null) return;
-        worker.execute(() -> {
-            try {
-                repo.setHidden(copies, hide);
-            } catch (RuntimeException e) {
-                LimeLog.warning("All games could not hide a game: " + e);
-            }
-            runOnUiThread(() -> {
-                for (ConsoleSnapshot.Source copy : copies) {
-                    FrontendSync.appListChanged(this, feed.host(copy.hostUuid));
-                }
-                scheduleReload();
-            });
-        });
-    }
-
-    private void setFavourite(GameCard card, boolean starred) {
-        final ConsoleRepository repo = repository;
-        if (repo == null || card.notAdded()) return;
-        final String key = card.source != null ? card.source.stableId() : "";
-        worker.execute(() -> {
-            try {
-                repo.setFavourite(card.hostUuid, card.hostName, key, card.appId, card.title, starred);
-            } catch (RuntimeException e) {
-                LimeLog.warning("All games could not update a favourite: " + e);
-            }
-            runOnUiThread(this::scheduleReload);
-        });
     }
 
     /** For tests: the filter shown now. */

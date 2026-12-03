@@ -1,5 +1,6 @@
 package com.limelight.console;
 
+import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -142,8 +143,8 @@ final class HomeSearch {
         results.setVisibility(View.VISIBLE);
         back.setEnabled(true);
         showMatches();
-        comeIn(bar);
-        comeIn(results);
+        comeIn(activity, bar);
+        comeIn(activity, results);
         field.requestFocus();
         keyboard(true);
         results.getViewTreeObserver().addOnGlobalLayoutListener(keyboard);
@@ -234,9 +235,10 @@ final class HomeSearch {
         none.setTranslationY((results.getTop() - ime) / 2f);
     }
 
-    private void comeIn(View view) {
+    /** Fades a search's bar or results in, at once with reduced motion. */
+    static void comeIn(Context context, View view) {
         view.animate().cancel();
-        if (Motion.reduced(activity)) {
+        if (Motion.reduced(context)) {
             view.setAlpha(1f);
             return;
         }

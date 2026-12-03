@@ -78,10 +78,38 @@ final class ChoiceStrip extends Drawable {
         return widths;
     }
 
-    /** Choices to a line: the grid's columns for a two-line setting, else all of them; never more than the grid has. */
+    /**
+     * Choices to a line: the grid's columns for a two-line setting, else all of them. A flowing setting with more
+     * choices than the grid has columns takes as few even lines across the grid's width as hold its widest choice.
+     */
     int perLine() {
-        int line = columns > 0 ? columns : labels.length;
-        return grid == null ? line : Math.min(line, grid.length);
+        if (columns > 0) return grid == null ? columns : Math.min(columns, grid.length);
+        if (grid == null || labels.length <= grid.length) return labels.length;
+        for (int lines = 1; ; lines++) {
+            int line = (labels.length + lines - 1) / lines;
+            if (line <= grid.length || fitsSpread(line)) return line;
+        }
+    }
+
+    /** Whether lines of {@code line} choices, each pill at its own width, fit across the grid's width. */
+    private boolean fitsSpread(int line) {
+        for (int first = 0; first < labels.length; first += line) {
+            if (spare(first, Math.min(line, labels.length - first)) < 0) return false;
+        }
+        return true;
+    }
+
+    /** The grid's width left beside {@code count} pills from {@code first} at their own widths and the gaps between. */
+    private float spare(int first, int count) {
+        float[] widths = widths();
+        float spare = span() - gap * (count - 1);
+        for (int i = first; i < first + count; i++) spare -= widths[i];
+        return spare;
+    }
+
+    /** Whether the choices flow, so a row with more of them than the others spreads over the grid. */
+    boolean flows() {
+        return columns == 0;
     }
 
     /** The column widths shared by every row of the sheet; null lets this strip's choices flow. */
@@ -189,15 +217,29 @@ final class ChoiceStrip extends Drawable {
     }
 
     private float pillWidth(int i) {
-        if (grid != null && perLine() < grid.length) {
-            // Fewer choices than columns: they share the grid's whole width, so the row ends where the others do.
-            float span = gap * (grid.length - 1);
-            for (float width : grid) span += width;
-            return (span - gap * (perLine() - 1)) / perLine();
+        // Not as many choices to a line as columns: they share the grid's whole width, so the row ends where the others do.
+        // More than the columns keep their own widths, each with an even share of the room left.
+        if (grid != null && perLine() > grid.length) {
+            int first = i - i % perLine();
+            int count = Math.min(perLine(), labels.length - first);
+            return widths()[i] + spare(first, count) / count;
         }
+        if (grid != null && perLine() < grid.length) return evenWidth(perLine());
         if (grid != null) return grid[i % perLine()];
         text.setFakeBoldText(i == chosen);
         return naturalWidth(i);
+    }
+
+    /** The width of each of {@code line} pills that share the grid's whole width. */
+    private float evenWidth(int line) {
+        return (span() - gap * (line - 1)) / line;
+    }
+
+    /** The grid's whole width, its columns and the gaps between them. */
+    private float span() {
+        float span = gap * (grid.length - 1);
+        for (float width : grid) span += width;
+        return span;
     }
 
     private float naturalWidth(int i) {

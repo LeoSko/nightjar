@@ -196,12 +196,14 @@ public final class HomeViewSheet {
     /**
      * Column widths shared by every strip, each as wide as its widest pill in any row: as many columns as the longest
      * row has, or fewer until they fit in {@code room}, the longer rows then wrapping into the same columns, and widened
-     * together to fill {@code room}. Null when not even one column fits.
+     * together to fill {@code room}. A flowing row with more choices than columns spreads over them and sets no width.
+     * Null when not even one column fits.
      */
     private static float[] sharedGrid(List<ChoiceStrip> strips, int room) {
         for (int columns = mostChoices(strips); columns > 0; columns--) {
             float[] grid = new float[columns];
             for (ChoiceStrip strip : strips) {
+                if (strip.flows() && strip.perLine() > columns) continue;
                 int line = Math.min(strip.perLine(), columns);
                 float[] widths = strip.widths();
                 for (int i = 0; i < widths.length; i++) grid[i % line] = Math.max(grid[i % line], widths[i]);
@@ -217,10 +219,26 @@ public final class HomeViewSheet {
         return null;
     }
 
+    /**
+     * The columns the grid wants: the most choices a row has, except that Group by with Collection, a flowing row longer
+     * than every other, spreads over the others' columns instead of pushing every name over its pills.
+     */
     private static int mostChoices(List<ChoiceStrip> strips) {
         int most = 0;
-        for (ChoiceStrip strip : strips) most = Math.max(most, strip.perLine());
-        return most;
+        int next = 0;
+        boolean flows = false;
+        for (ChoiceStrip strip : strips) {
+            int choices = strip.perLine();
+            if (choices > most) {
+                next = most;
+                most = choices;
+                flows = strip.flows();
+            } else {
+                next = Math.max(next, choices);
+                if (choices == most) flows = false;
+            }
+        }
+        return flows && next > 0 ? next : most;
     }
 
     private CharSequence[] labels(int[] ids) {

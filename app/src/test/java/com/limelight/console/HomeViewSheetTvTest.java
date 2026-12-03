@@ -18,6 +18,7 @@ import android.widget.TextView;
 import com.google.android.material.button.MaterialButton;
 import com.limelight.PcViewLifecycleTest;
 import com.limelight.R;
+import com.limelight.nativeapi.NativeApiFixtures;
 import com.limelight.preferences.GlPreferences;
 import com.limelight.ui.ActionSheet;
 import com.limelight.ui.MenuRow;
@@ -26,7 +27,9 @@ import com.limelight.ui.TvScreensPreviewTest;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -37,11 +40,12 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * Home's View sheet on a 1080p TV, read from the sofa with a remote: two headed groups of setting rows, each row naming
+ * Home's View sheet on a 1080p TV, read from the sofa with a remote: one list of setting rows, each row naming
  * its setting with every choice beside it, the chosen one filled. Set NIGHTJAR_PREVIEW_OUTPUT to capture it.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -49,6 +53,8 @@ import java.util.function.BiConsumer;
         instrumentedPackages = "com.limelight.nvstream.jni", qualifiers = "w960dp-h540dp-land-television-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class HomeViewSheetTvTest {
+    @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
     @Before
     public void setUp() {
         PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication()).edit().clear().commit();
@@ -65,8 +71,14 @@ public class HomeViewSheetTvTest {
 
     /** Opens the sheet over a 1080p Home, laid out, runs {@code check} on it and closes it, even when a check fails. */
     private static void withSheet(BiConsumer<HomeShellTest.Home, ActionSheet> check) {
+        withSheet(null, check);
+    }
+
+    /** As above over {@code library}, or over no games for null. */
+    private static void withSheet(HomeModel library, BiConsumer<HomeShellTest.Home, ActionSheet> check) {
         HomeShellTest.Home home = Robolectric.buildActivity(HomeShellTest.Home.class).setup().visible().get();
         layOut(home.getWindow().getDecorView());
+        if (library != null) ReflectionHelpers.setField(home, "model", library);
         home.findViewById(R.id.console_view).performClick();
         ActionSheet sheet = HomeViewScreenTest.openSheet();
         assertNotNull(sheet);
@@ -81,6 +93,30 @@ public class HomeViewSheetTvTest {
         } finally {
             sheet.dismiss();
             shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    /**
+     * A library as the projector's: a PC that names a collection and says how long each game was played, so Group by
+     * offers Collection, four choices, and Sort by Play time, six.
+     */
+    private HomeModel fullLibrary() throws Exception {
+        ConsoleRig rig = new ConsoleRig(temporary.newFolder());
+        try {
+            rig.transport.reply("tower", "capabilities", NativeApiFixtures.ok("{\"api_version\":1,\"features\":[\"library\"],"
+                    + "\"permissions\":{\"list\":true,\"view\":true,\"launch\":true}}"));
+            String alpha = HomeLibraryRowsTest.game(1, "Alpha", "steam", true, 1700000000L);
+            String beta = HomeLibraryRowsTest.game(2, "Beta", "steam", true, null);
+            rig.transport.reply("tower", "library", NativeApiFixtures.ok(NativeApiFixtures.library("t",
+                    alpha.substring(0, alpha.length() - 1) + ",\"collections\":[\"Couch\"],\"playtime_minutes\":40}", beta)));
+            rig.transport.reply("tower", "session", NativeApiFixtures.ok(NativeApiFixtures.IDLE));
+            HomeModel model = HomeModel.of(rig.repository.refresh(Collections.singletonList(
+                    NativeApiFixtures.nativeHost("tower", "Tower", true))), new HashSet<>(Collections.singletonList("tower")));
+            assertTrue(model.hasCollections());
+            assertTrue(model.hasPlaytime());
+            return model;
+        } finally {
+            rig.close();
         }
     }
 
@@ -103,19 +139,35 @@ public class HomeViewSheetTvTest {
     /** On the real 1080p TV Card size was once cut off inside the panel: the whole sheet fits with nothing to scroll. */
     @Test
     @Config(qualifiers = "+de")
-    public void theWholeSheetFitsWithNothingToScroll() {
-        assertSheetFits();
+    public void theWholeSheetFitsWithNothingToScroll() throws Exception {
+        assertSheetFits(fullLibrary());
     }
 
     /** Russian names are too long to stand beside three columns: they stand over the choices, and the sheet still fits. */
     @Test
     @Config(qualifiers = "+ru")
-    public void theRussianSheetFitsWithNothingToScroll() {
-        assertSheetFits();
+    public void theRussianSheetFitsWithNothingToScroll() throws Exception {
+        assertSheetFits(fullLibrary());
     }
 
-    private static void assertSheetFits() {
-        withSheet((home, sheet) -> {
+    /**
+     * With Collection Group by has four choices to the others' three: they spread two by two over the same columns, so
+     * the English names still stand beside the choices and every row ends where the others do.
+     */
+    @Test
+    public void groupByWithCollectionKeepsTheNamesBesideTheChoices() throws Exception {
+        withSheet(fullLibrary(), (home, sheet) -> {
+            for (int name : new int[] {R.string.home_view_layout, R.string.home_view_size, R.string.home_view_group,
+                    R.string.home_view_sort}) {
+                MenuRow row = row(sheet, home, name);
+                assertEquals(home.getString(name) + " stands beside its choices",
+                        android.view.Gravity.CENTER_VERTICAL, row.getGravity() & android.view.Gravity.VERTICAL_GRAVITY_MASK);
+            }
+        });
+    }
+
+    private static void assertSheetFits(HomeModel library) {
+        withSheet(library, (home, sheet) -> {
             View size = row(sheet, home, R.string.home_view_size);
             assertEquals(View.VISIBLE, size.getVisibility());
             androidx.core.widget.NestedScrollView scroll = null;
@@ -152,8 +204,8 @@ public class HomeViewSheetTvTest {
     /** Russian names run long too: the projector's other language. */
     @Test
     @Config(qualifiers = "+ru")
-    public void capturesRussianPreview() {
-        capture("view-sheet-ru", R.string.home_view_layout);
+    public void capturesRussianPreview() throws Exception {
+        capture("view-sheet-ru", R.string.home_view_layout, fullLibrary());
     }
 
     /** Sort by holds the way, ascending line first: Right from A to Z gives Oldest, then Z to A; no Order row. */
@@ -193,17 +245,17 @@ public class HomeViewSheetTvTest {
 
     @Test
     @Config(qualifiers = "+de")
-    public void passesTvAuditWithoutClippingAndCapturesPreview() {
-        capture("view-sheet-de", R.string.home_view_layout);
+    public void passesTvAuditWithoutClippingAndCapturesPreview() throws Exception {
+        capture("view-sheet-de", R.string.home_view_layout, fullLibrary());
     }
 
     @Test
-    public void capturesEnglishPreviewWithSortByFocused() {
-        capture("view-sheet-en", R.string.home_view_sort);
+    public void capturesEnglishPreviewWithSortByFocused() throws Exception {
+        capture("view-sheet-en", R.string.home_view_sort, fullLibrary());
     }
 
-    private static void capture(String name, int focused) {
-        withSheet((home, sheet) -> {
+    private static void capture(String name, int focused, HomeModel library) {
+        withSheet(library, (home, sheet) -> {
             List<String> problems = TvAudit.findings(sheet);
             assertTrue("TV View sheet TvAudit findings: " + problems, problems.isEmpty());
             ArrayDeque<View> walk = new ArrayDeque<>(Collections.singletonList(sheet.findViewById(android.R.id.content)));

@@ -436,14 +436,14 @@ public class HomeShelvesTest {
     }
 
     private static final class NoListener implements ConsoleHomeAdapter.Listener {
-        @Override public void onGame(HomeModel.GameCard card) { }
+        @Override public void onGame(GameCard card) { }
 
-        @Override public void onGameMenu(HomeModel.GameCard card) { }
+        @Override public void onGameMenu(GameCard card) { }
 
-        @Override public void onGameToggleFavourite(HomeModel.GameCard card) { }
+        @Override public void onGameToggleFavourite(GameCard card) { }
 
-        @Override public void onHost(HomeModel.HostCard card) { }
+        @Override public void onHost(HostCard card) { }
 
-        @Override public void onHostOptions(HomeModel.HostCard card) { }
+        @Override public void onHostOptions(HostCard card) { }
     }
 }

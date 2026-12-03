@@ -418,13 +418,13 @@ public class AllGamesScreenTest {
         tower(DOOM, HADES, PORTAL);
         Grid grid = open(null);
         assertEquals("Doom", focusedTitle(grid));
-        assertTrue(chip(grid, HomeModel.FILTER_ALL).isSelected());
+        assertTrue(chip(grid, LibraryFilter.ALL).isSelected());
 
         View first = list(grid).getFocusedChild();
         View up = HomeShellTest.focusAfter(grid, first, View.FOCUS_UP);
         assertNotNull("up from the first row", up);
         assertTrue("up from the first row reaches the chips", isInside(grid.filterRow(), up));
-        View down = HomeShellTest.focusAfter(grid, chip(grid, HomeModel.FILTER_ALL), View.FOCUS_DOWN);
+        View down = HomeShellTest.focusAfter(grid, chip(grid, LibraryFilter.ALL), View.FOCUS_DOWN);
         assertNotNull("down from the chips", down);
         assertTrue("down from the chips is the grid again", isInside(list(grid), down));
     }
@@ -438,8 +438,8 @@ public class AllGamesScreenTest {
 
         tower(DOOM, PORTAL);
         refresh();
-        assertEquals(HomeModel.FILTER_ALL, grid.filter());
-        assertTrue(chip(grid, HomeModel.FILTER_ALL).isSelected());
+        assertEquals(LibraryFilter.ALL, grid.filter());
+        assertTrue(chip(grid, LibraryFilter.ALL).isSelected());
         assertEquals(2, list(grid).getAdapter().getItemCount());
     }
 

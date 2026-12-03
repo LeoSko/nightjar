@@ -34,7 +34,7 @@ final class HostChoice {
     }
 
     /**
-     * @param cardKey the key of the library card ({@code "game:" + title key}; a card's {@link HomeModel.GameCard#libraryKey})
+     * @param cardKey the key of the library card ({@code "game:" + title key}; a card's {@link GameCard#libraryKey})
      * @param online  the UUIDs of the hosts that answer now
      * @return the hosts that list the game; empty when the snapshot has no such title
      */

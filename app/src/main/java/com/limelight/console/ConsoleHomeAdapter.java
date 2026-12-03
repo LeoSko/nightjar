@@ -29,33 +29,33 @@ import java.util.function.Function;
  */
 final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.ShelfHolder> implements ShelfLayoutManager.RowFocus {
     interface Listener {
-        void onGame(HomeModel.GameCard card);
+        void onGame(GameCard card);
 
         /** A long press (or the D-pad centre held), X or Menu on a game card (on a phone's Home, Menu stars it instead). */
-        void onGameMenu(HomeModel.GameCard card);
+        void onGameMenu(GameCard card);
 
         /** The Menu key on a game card of a phone's Home: star or unstar it at once. */
-        void onGameToggleFavourite(HomeModel.GameCard card);
+        void onGameToggleFavourite(GameCard card);
 
-        void onHost(HomeModel.HostCard card);
+        void onHost(HostCard card);
 
         /** The three dots, a long press, Menu, X or a right-click on a host card: that PC's options. */
-        void onHostOptions(HomeModel.HostCard card);
+        void onHostOptions(HostCard card);
 
         /** A row's "All N" tile: All games under that row's filter. */
         default void onAllGames(String filter) {
         }
 
         /** The hero's Play: starts or resumes the game, or opens its page where that has to happen first. */
-        default void onHeroPlay(HomeModel.GameCard card) {
+        default void onHeroPlay(GameCard card) {
         }
 
         /** The hero's Quit game. */
-        default void onHeroQuit(HomeModel.GameCard card) {
+        default void onHeroQuit(GameCard card) {
         }
 
         /** The hero shows this game now: the ambient follows it. */
-        default void onHeroShown(HomeModel.GameCard card) {
+        default void onHeroShown(GameCard card) {
         }
 
         /** What Go on the hero's Play or Favourite says while it has focus; null when neither has it any more. */
@@ -83,7 +83,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
         String filter;
         int type = ROW;
         /** The game a hero shows large; null on a row. */
-        HomeModel.GameCard hero;
+        GameCard hero;
 
         Shelf(String key, CharSequence title, List<ShelfAdapter.Item> items) {
             this.key = key;
@@ -186,7 +186,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
     /** The game the hero shows, or null with no hero. */
     ShelfAdapter.Item heroItem() {
         if (hero == null) return null;
-        HomeModel.GameCard card = hero.games.get(hero.indexOf(heroKey));
+        GameCard card = hero.games.get(hero.indexOf(heroKey));
         return new ShelfAdapter.Item(card.key, card, null);
     }
 
@@ -199,7 +199,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
 
     /** A press on a card of the hero: a neighbour comes to the middle, a line of the panel comes to the hero. */
     private final class HeroCards implements Listener {
-        @Override public void onGame(HomeModel.GameCard card) {
+        @Override public void onGame(GameCard card) {
             if (hero == null) return;
             if (card.key.equals(heroItem().key)) {
                 listener.onGame(card);
@@ -208,19 +208,19 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
             showHero(card);
         }
 
-        @Override public void onGameMenu(HomeModel.GameCard card) {
+        @Override public void onGameMenu(GameCard card) {
             listener.onGameMenu(card);
         }
 
-        @Override public void onGameToggleFavourite(HomeModel.GameCard card) {
+        @Override public void onGameToggleFavourite(GameCard card) {
             listener.onGameToggleFavourite(card);
         }
 
-        @Override public void onHost(HomeModel.HostCard card) {
+        @Override public void onHost(HostCard card) {
             listener.onHost(card);
         }
 
-        @Override public void onHostOptions(HomeModel.HostCard card) {
+        @Override public void onHostOptions(HostCard card) {
             listener.onHostOptions(card);
         }
     }
@@ -228,7 +228,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
     /** The holder of the hero, told by the phone's carousel or the panel's press. */
     private ShelfHolder heroHolder;
 
-    private void showHero(HomeModel.GameCard card) {
+    private void showHero(GameCard card) {
         heroKey = card.key;
         listener.onHeroShown(card);
         if (form != com.limelight.ui.GlassForm.PHONE) {
@@ -245,9 +245,9 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
     }
 
     /** The panel beside a wide hero: the others of its games. The library lends a hero no panel. */
-    static List<HomeModel.GameCard> panelCards(HomeHero hero, HomeModel.GameCard shown) {
+    static List<GameCard> panelCards(HomeHero hero, GameCard shown) {
         if (hero.source == HomeHero.Source.LIBRARY) return new ArrayList<>();
-        List<HomeModel.GameCard> cards = new ArrayList<>(hero.games);
+        List<GameCard> cards = new ArrayList<>(hero.games);
         cards.remove(shown);
         return cards;
     }
@@ -304,7 +304,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
         if (hero == null || hero.source != HomeHero.Source.FAVOURITES) addGames("favourites", R.string.console_section_favourites, model.favourites);
         // The library's rows: Recently played, one per store (largest first), Other apps, the games not added; by
         // type, Games and Other apps; or, ungrouped, the library in one row.
-        for (HomeModel.Row row : model.rows(group)) {
+        for (LibraryRow row : model.rows(group)) {
             List<ShelfAdapter.Item> items = items(row.cards);
             if (row.hasMore()) items.add(ShelfAdapter.Item.allOf(row));
             Shelf shelf = new Shelf(row.key, ShelfAdapter.CardHolder.rowTitle(env.context, row), items);
@@ -314,7 +314,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
         }
         if (!model.hosts.isEmpty()) {
             List<ShelfAdapter.Item> items = new ArrayList<>();
-            for (HomeModel.HostCard card : model.hosts) {
+            for (HostCard card : model.hosts) {
                 items.add(new ShelfAdapter.Item("host:" + card.uuid, null, card));
             }
             shelves.add(new Shelf("shelf:hosts", env.context.getString(R.string.console_section_hosts), items));
@@ -322,7 +322,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
         notifyDataSetChanged();
     }
 
-    private void addGames(String name, @StringRes int title, List<HomeModel.GameCard> cards) {
+    private void addGames(String name, @StringRes int title, List<GameCard> cards) {
         if (cards.isEmpty()) return;
         Shelf shelf = new Shelf("shelf:" + name, env.context.getString(title), items(cards));
         shelf.count = cards.size();
@@ -330,12 +330,12 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
     }
 
     private void addHero() {
-        HomeModel.GameCard shown = hero.games.get(hero.indexOf(hero.shownAfterRefresh(heroKey, heroLead)));
+        GameCard shown = hero.games.get(hero.indexOf(hero.shownAfterRefresh(heroKey, heroLead)));
         heroKey = shown.key;
         heroLead = hero.games.get(0).key;
         boolean phone = form == com.limelight.ui.GlassForm.PHONE;
         // The handheld shows its game large and the others beside it.
-        List<HomeModel.GameCard> cards = phone ? new ArrayList<>(hero.games) : panelCards(hero, shown);
+        List<GameCard> cards = phone ? new ArrayList<>(hero.games) : panelCards(hero, shown);
         Shelf shelf = new Shelf(HomeHero.SHELF, env.context.getString(hero.source == HomeHero.Source.FAVOURITES
                 ? R.string.console_section_favourites : R.string.console_section_continue), items(cards));
         shelf.type = phone ? HERO_PHONE : HERO_WIDE;
@@ -343,9 +343,9 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
         shelves.add(shelf);
     }
 
-    private static List<ShelfAdapter.Item> items(List<HomeModel.GameCard> cards) {
+    private static List<ShelfAdapter.Item> items(List<GameCard> cards) {
         List<ShelfAdapter.Item> items = new ArrayList<>(cards.size() + 1);
-        for (HomeModel.GameCard card : cards) {
+        for (GameCard card : cards) {
             items.add(new ShelfAdapter.Item(card.key, card, null));
         }
         return items;
@@ -393,8 +393,8 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
             List<ShelfAdapter.Item> items = shelves.get(row).items;
             if (shelves.get(row).type != ROW) continue;
             for (int card = 0; card < items.size(); card++) {
-                HomeModel.GameCard game = items.get(card).game;
-                if (game != null && game.badge == HomeModel.Badge.RUNNING) {
+                GameCard game = items.get(card).game;
+                if (game != null && game.badge == GameCard.Badge.RUNNING) {
                     if (shelves.get(row).key.equals("shelf:continue")) return new Cursor(row, card);
                     if (anywhere == null) anywhere = new Cursor(row, card);
                 }
@@ -676,7 +676,7 @@ final class ConsoleHomeAdapter extends RecyclerView.Adapter<ConsoleHomeAdapter.S
     }
 
     /** The middle of the carousel changed under a finger or a key. */
-    private void onCarouselMiddle(HomeModel.GameCard card) {
+    private void onCarouselMiddle(GameCard card) {
         heroKey = card.key;
     }
 }

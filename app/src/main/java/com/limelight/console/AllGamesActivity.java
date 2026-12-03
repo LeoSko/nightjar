@@ -52,7 +52,7 @@ import java.util.concurrent.Executors;
  * paints what is saved first and refreshes from the hosts once each time it comes to the front.
  */
 public class AllGamesActivity extends NightjarActivity implements HostFeed.Listener {
-    /** The filter to start under: {@link HomeModel#FILTER_ALL}, "store:steam", ... */
+    /** The filter to start under: {@link LibraryFilter#ALL}, "store:steam", ... */
     public static final String EXTRA_FILTER = "filter";
     static final int MAX_COLUMNS = 6;
     private static final int COVER_WIDTH_DP = 140;
@@ -90,7 +90,7 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
     private HomeModel model = HomeModel.empty();
     /** Home's View, whose Sort by and Order All games follows. */
     private HomeView view = HomeView.defaults(false);
-    private String filter = HomeModel.FILTER_ALL;
+    private String filter = LibraryFilter.ALL;
     private String filterSignature;
     private String refreshedSignature;
     /** What the last reload drew the PCs from; a poll that brings nothing else does not reload. */
@@ -198,11 +198,11 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
 
         feed = new HostFeed(this, this);
         env = new ShelfAdapter.Env(this, null, feed::host, new ConsoleHomeAdapter.Listener() {
-            @Override public void onGame(HomeModel.GameCard card) { GameOpener.open(opener, worker, card); }
-            @Override public void onGameMenu(HomeModel.GameCard card) { askFavourite(card); }
-            @Override public void onGameToggleFavourite(HomeModel.GameCard card) { setFavourite(card, !card.favourite); }
-            @Override public void onHost(HomeModel.HostCard card) { }
-            @Override public void onHostOptions(HomeModel.HostCard card) { }
+            @Override public void onGame(GameCard card) { GameOpener.open(opener, worker, card); }
+            @Override public void onGameMenu(GameCard card) { askFavourite(card); }
+            @Override public void onGameToggleFavourite(GameCard card) { setFavourite(card, !card.favourite); }
+            @Override public void onHost(HostCard card) { }
+            @Override public void onHostOptions(HostCard card) { }
         });
         env.coverHeightPx = ShelfAdapter.coverHeight(this, isTelevision());
         env.focus = (shelf, item, card) -> {
@@ -428,7 +428,7 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
                 loading.setVisibility(View.INVISIBLE);
             }
             // A filter the library no longer has (the last game of a store went) falls back to All once it has loaded.
-            if (loaded && !next.filters.isEmpty() && filterOf(next, filter) == null) filter = HomeModel.FILTER_ALL;
+            if (loaded && !next.filters.isEmpty() && filterOf(next, filter) == null) filter = LibraryFilter.ALL;
             capsule.show(next);
             bindFilters();
             bindGrid(false);
@@ -436,41 +436,41 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         });
     }
 
-    static HomeModel.Filter filterOf(HomeModel model, String key) {
-        for (HomeModel.Filter f : model.filters) {
+    static LibraryFilter filterOf(HomeModel model, String key) {
+        for (LibraryFilter f : model.filters) {
             if (f.key.equals(key)) return f;
         }
         return null;
     }
 
     /** The cards a filter shows, in the order All games lists them. */
-    static List<HomeModel.GameCard> cardsOf(HomeModel model, String filter) {
+    static List<GameCard> cardsOf(HomeModel model, String filter) {
         return model.cardsUnder(filter);
     }
 
     /** The cards a filter shows whose titles have every word of the search, in Home's search's order; all without one. */
-    static List<HomeModel.GameCard> cardsOf(HomeModel model, String filter, String query) {
-        List<HomeModel.GameCard> cards = cardsOf(model, filter);
+    static List<GameCard> cardsOf(HomeModel model, String filter, String query) {
+        List<GameCard> cards = cardsOf(model, filter);
         return query.trim().isEmpty() ? cards : HomeSearch.matches(cards, query);
     }
 
     /** A chip's name: All, Installed, Games, the store's or collection's, Other apps, Not added or Hidden. */
-    static CharSequence labelOf(Context context, HomeModel.Filter f) {
+    static CharSequence labelOf(Context context, LibraryFilter f) {
         if (f.storeName != null) return f.storeName;
         switch (f.key) {
-            case HomeModel.FILTER_INSTALLED:
+            case LibraryFilter.INSTALLED:
                 return context.getString(R.string.console_filter_installed);
-            case HomeModel.FILTER_NOT_INSTALLED:
+            case LibraryFilter.NOT_INSTALLED:
                 return context.getString(R.string.console_chip_not_installed);
-            case HomeModel.FILTER_GAMES:
+            case LibraryFilter.GAMES:
                 return context.getString(R.string.console_row_games);
-            case HomeModel.FILTER_OTHER:
+            case LibraryFilter.OTHER:
                 return context.getString(R.string.console_row_other);
-            case HomeModel.FILTER_UNADDED:
+            case LibraryFilter.UNADDED:
                 return context.getString(R.string.console_chip_not_added);
-            case HomeModel.FILTER_NO_COLLECTION:
+            case LibraryFilter.NO_COLLECTION:
                 return context.getString(R.string.console_row_no_collection);
-            case HomeModel.FILTER_HIDDEN:
+            case LibraryFilter.HIDDEN:
                 return context.getString(R.string.console_filter_hidden);
             default:
                 return context.getString(R.string.console_filter_all);
@@ -483,18 +483,18 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
      */
     private void bindFilters() {
         StringBuilder signature = new StringBuilder();
-        for (HomeModel.Filter f : model.filters) signature.append(f.key).append(';');
+        for (LibraryFilter f : model.filters) signature.append(f.key).append(';');
         if (!signature.toString().equals(filterSignature)) {
             filterSignature = signature.toString();
             View focused = filterRow.findFocus();
             String focusedKey = focused == null ? null : (String) focused.getTag();
             filterRow.removeAllViews();
             LayoutInflater inflater = LayoutInflater.from(this);
-            for (HomeModel.Filter f : model.filters) {
+            for (LibraryFilter f : model.filters) {
                 MaterialButton chip = (MaterialButton) inflater.inflate(R.layout.view_filter_chip, filterRow, false);
                 chip.setTag(f.key);
-                String store = f.key.startsWith(HomeModel.STORE_FILTER)
-                        ? f.key.substring(HomeModel.STORE_FILTER.length()) : null;
+                String store = f.key.startsWith(LibraryFilter.STORE_FILTER)
+                        ? f.key.substring(LibraryFilter.STORE_FILTER.length()) : null;
                 int glyph = Stores.glyph(store);
                 if (glyph != 0) chip.setIconResource(glyph);
                 chip.setOnClickListener(v -> choose(f.key));
@@ -503,7 +503,7 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
             }
         }
         for (int i = 0; i < filterRow.getChildCount() && i < model.filters.size(); i++) {
-            HomeModel.Filter f = model.filters.get(i);
+            LibraryFilter f = model.filters.get(i);
             MaterialButton chip = (MaterialButton) filterRow.getChildAt(i);
             CharSequence label = labelOf(this, f);
             chip.setText(chipText(label, f.count));
@@ -546,7 +546,7 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         int at = focusedAt;
         String query = searchBar == null ? "" : searchBar.query();
         List<ShelfAdapter.Item> items = new ArrayList<>();
-        for (HomeModel.GameCard card : factFilter.withFacts(cardsOf(model, filter, query))) {
+        for (GameCard card : factFilter.withFacts(cardsOf(model, filter, query))) {
             items.add(new ShelfAdapter.Item(card.key, card, null));
         }
         adapter.setItems(SHELF, items);
@@ -605,12 +605,12 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
     }
 
     /** The line over the grid: the focused game's store, state and host, and its title. */
-    private void showFocused(HomeModel.GameCard card) {
+    private void showFocused(GameCard card) {
         focusMeta.setText(card == null ? "" : ShelfAdapter.CardHolder.metaOf(this, card));
         focusTitle.setText(card == null ? "" : card.title);
     }
 
-    private void askFavourite(HomeModel.GameCard card) {
+    private void askFavourite(GameCard card) {
         if (repository == null || card.notAdded()) return;
         boolean remove = card.favourite;
         List<ConsoleSnapshot.Source> copies = model.copiesOf(card);
@@ -653,7 +653,7 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
         });
     }
 
-    private void setFavourite(HomeModel.GameCard card, boolean starred) {
+    private void setFavourite(GameCard card, boolean starred) {
         final ConsoleRepository repo = repository;
         if (repo == null || card.notAdded()) return;
         final String key = card.source != null ? card.source.stableId() : "";

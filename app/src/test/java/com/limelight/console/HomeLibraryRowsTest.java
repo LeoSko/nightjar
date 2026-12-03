@@ -79,19 +79,19 @@ public class HomeLibraryRowsTest {
                 in(game(3, "Gamma", "steam", true, null), "couch"));
         HomeModel model = model();
         assertTrue(model.hasCollections());
-        List<HomeModel.Row> rows = model.rows(HomeView.Group.COLLECTION);
+        List<LibraryRow> rows = model.rows(HomeView.Group.COLLECTION);
         assertEquals(3, rows.size());
-        assertEquals(HomeModel.RowKind.COLLECTION, rows.get(0).kind);
+        assertEquals(LibraryRow.Kind.COLLECTION, rows.get(0).kind);
         assertEquals("Couch", rows.get(0).storeName);
         assertEquals("Alpha", rows.get(0).cards.get(0).title);
         assertEquals("Gamma", rows.get(0).cards.get(1).title);
         assertEquals("Alpha", rows.get(1).cards.get(0).title);
-        assertEquals(HomeModel.RowKind.NO_COLLECTION, rows.get(2).kind);
+        assertEquals(LibraryRow.Kind.NO_COLLECTION, rows.get(2).kind);
         assertEquals("Beta", rows.get(2).cards.get(0).title);
         assertTrue("every row its own key for a game in several",
                 !rows.get(0).cards.get(0).key.equals(rows.get(1).cards.get(0).key));
         // Each row is exactly its chip.
-        for (HomeModel.Row row : rows) {
+        for (LibraryRow row : rows) {
             assertNotNull(row.filter, AllGamesActivity.filterOf(model, row.filter));
             assertEquals(row.total, AllGamesActivity.cardsOf(model, row.filter).size());
         }
@@ -114,32 +114,32 @@ public class HomeLibraryRowsTest {
     public void aHiddenGameLeavesHomeAndComesBackFromItsChip() throws Exception {
         tower(Collections.emptyList(), game(1, "Alpha", "steam", true, 100L), game(2, "Beta", "steam", true, null));
         HomeModel before = model();
-        HomeModel.GameCard alpha = null;
-        for (HomeModel.GameCard card : before.library) {
+        GameCard alpha = null;
+        for (GameCard card : before.library) {
             if (card.title.equals("Alpha")) alpha = card;
         }
         assertNotNull(alpha);
-        assertNull(AllGamesActivity.filterOf(before, HomeModel.FILTER_HIDDEN));
+        assertNull(AllGamesActivity.filterOf(before, LibraryFilter.HIDDEN));
         rig.repository.setHidden(before.copiesOf(alpha), true);
 
         HomeModel after = model();
         assertEquals(1, after.library.size());
         assertEquals("Beta", after.library.get(0).title);
-        for (HomeModel.Row row : after.rows) {
-            for (HomeModel.GameCard card : row.cards) assertFalse(row.key, card.title.equals("Alpha"));
+        for (LibraryRow row : after.rows) {
+            for (GameCard card : row.cards) assertFalse(row.key, card.title.equals("Alpha"));
         }
-        assertEquals(1, AllGamesActivity.cardsOf(after, HomeModel.FILTER_ALL).size());
-        HomeModel.Filter chip = AllGamesActivity.filterOf(after, HomeModel.FILTER_HIDDEN);
+        assertEquals(1, AllGamesActivity.cardsOf(after, LibraryFilter.ALL).size());
+        LibraryFilter chip = AllGamesActivity.filterOf(after, LibraryFilter.HIDDEN);
         assertNotNull(chip);
         assertEquals(1, chip.count);
-        List<HomeModel.GameCard> hidden = AllGamesActivity.cardsOf(after, HomeModel.FILTER_HIDDEN);
+        List<GameCard> hidden = AllGamesActivity.cardsOf(after, LibraryFilter.HIDDEN);
         assertEquals("Alpha", hidden.get(0).title);
         assertTrue(hidden.get(0).hidden());
 
         rig.repository.setHidden(after.copiesOf(hidden.get(0)), false);
         HomeModel shown = model();
         assertEquals(2, shown.library.size());
-        assertNull(AllGamesActivity.filterOf(shown, HomeModel.FILTER_HIDDEN));
+        assertNull(AllGamesActivity.filterOf(shown, LibraryFilter.HIDDEN));
     }
 
     private void tower(List<String> features, String... games) {
@@ -158,13 +158,13 @@ public class HomeLibraryRowsTest {
 
     private static List<String> keys(HomeModel model) {
         List<String> keys = new ArrayList<>();
-        for (HomeModel.Row row : model.rows) keys.add(row.key);
+        for (LibraryRow row : model.rows) keys.add(row.key);
         return keys;
     }
 
-    private static List<String> titles(List<HomeModel.GameCard> cards) {
+    private static List<String> titles(List<GameCard> cards) {
         List<String> titles = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) titles.add(card.title);
+        for (GameCard card : cards) titles.add(card.title);
         return titles;
     }
 
@@ -184,7 +184,7 @@ public class HomeLibraryRowsTest {
         assertEquals("Epic Games", model.row("shelf:store:epic").storeName);
         assertEquals("store:steam", model.row("shelf:store:steam").filter);
         assertEquals(Arrays.asList("Desktop"), titles(model.row("shelf:other").cards));
-        assertEquals(HomeModel.RowKind.OTHER, model.row("shelf:other").kind);
+        assertEquals(LibraryRow.Kind.OTHER, model.row("shelf:other").kind);
         assertEquals("game:game:g2", model.row("shelf:store:steam").cards.get(2).key);
     }
 
@@ -209,8 +209,8 @@ public class HomeLibraryRowsTest {
         List<String> games = new ArrayList<>();
         for (int i = 1; i <= 23; i++) games.add(game(i, String.format("Game %02d", i), "steam", true, null));
         tower(Collections.emptyList(), games.toArray(new String[0]));
-        HomeModel.Row steam = model().row("shelf:store:steam");
-        assertEquals(HomeModel.ROW_CAP, steam.cards.size());
+        LibraryRow steam = model().row("shelf:store:steam");
+        assertEquals(LibraryRow.CAP, steam.cards.size());
         assertEquals(23, steam.total);
         assertTrue(steam.hasMore());
         assertEquals("Game 20", steam.cards.get(19).title);
@@ -221,7 +221,7 @@ public class HomeLibraryRowsTest {
         tower(Collections.emptyList(), game(1, "Alan Wake", "epic", false, null), game(2, "Hades", "epic", true, null),
                 game(3, "Control", "epic", null, null));
         HomeModel model = model();
-        HomeModel.Row epic = model.row("shelf:store:epic");
+        LibraryRow epic = model.row("shelf:store:epic");
         assertEquals(Arrays.asList("Control", "Hades", "Alan Wake"), titles(epic.cards));
         assertTrue(epic.cards.get(2).notInstalled());
         assertFalse(epic.cards.get(1).notInstalled());
@@ -258,8 +258,8 @@ public class HomeLibraryRowsTest {
         rig.transport.reply("den", "session", ok(NativeApiFixtures.IDLE));
         List<ComputerDetails> hosts = java.util.Arrays.asList(nativeHost("tower", "Tower", true), nativeHost("den", "Den", true));
         HomeModel model = HomeModel.of(rig.repository.refresh(hosts), new HashSet<>(java.util.Arrays.asList("tower", "den")));
-        HomeModel.GameCard portal = null, quake = null, doom = null;
-        for (HomeModel.GameCard card : model.allGames) {
+        GameCard portal = null, quake = null, doom = null;
+        for (GameCard card : model.allGames) {
             if (card.title.equals("Portal")) portal = card;
             if (card.title.equals("Quake")) quake = card;
             if (card.title.equals("Doom")) doom = card;
@@ -273,7 +273,7 @@ public class HomeLibraryRowsTest {
         rig.recents.add(new com.limelight.nativeapi.RecentsStore.Recent("tower", "Tower", doom.appId, "Doom", 1_780_000_000_000L));
         rig.recents.add(new com.limelight.nativeapi.RecentsStore.Recent("tower", "Tower", portal.appId, "Portal", 1_790_000_000_000L));
         model = HomeModel.of(rig.repository.refresh(hosts), new HashSet<>(java.util.Arrays.asList("tower", "den")));
-        for (HomeModel.GameCard card : model.allGames) {
+        for (GameCard card : model.allGames) {
             if (card.title.equals("Portal")) portal = card;
             if (card.title.equals("Doom")) doom = card;
         }
@@ -291,7 +291,7 @@ public class HomeLibraryRowsTest {
         rig.transport.reply("den", "session", ok(NativeApiFixtures.IDLE));
         List<ComputerDetails> hosts = Arrays.asList(nativeHost("tower", "Tower", true), nativeHost("den", "Den", true));
         HomeModel model = HomeModel.of(rig.repository.refresh(hosts), new HashSet<>(Arrays.asList("tower", "den")));
-        HomeModel.GameCard card = model.rows(HomeView.Group.NONE).get(0).cards.get(0);
+        GameCard card = model.rows(HomeView.Group.NONE).get(0).cards.get(0);
         assertEquals("Portal", card.title);
         assertEquals("the longest its PCs report, as in the store rows and All games", Long.valueOf(600),
                 card.playtimeMinutes());
@@ -318,7 +318,7 @@ public class HomeLibraryRowsTest {
                 found("Celeste", "gog"));
         HomeModel with = model();
         assertEquals(Arrays.asList("shelf:store:steam", "shelf:unadded"), keys(with));
-        HomeModel.GameCard celeste = with.row("shelf:unadded").cards.get(0);
+        GameCard celeste = with.row("shelf:unadded").cards.get(0);
         assertTrue(celeste.notAdded());
         assertEquals("unadded:game:found:Celeste", celeste.key);
         assertEquals("gog", celeste.store());
@@ -333,21 +333,21 @@ public class HomeLibraryRowsTest {
                 game(4, "Hades", "epic", true, null), found("Celeste", "gog"));
         HomeModel model = model();
         List<String> filters = new ArrayList<>();
-        for (HomeModel.Filter filter : model.filters) filters.add(filter.key + "=" + filter.count);
+        for (LibraryFilter filter : model.filters) filters.add(filter.key + "=" + filter.count);
         assertEquals(Arrays.asList("all=4", "installed=3", "not-installed=1", "games=3", "store:steam=2", "store:epic=1", "other=1", "unadded=1"),
                 filters);
         List<String> steam = new ArrayList<>();
-        for (HomeModel.GameCard card : model.allGames) {
-            if (HomeModel.matches("store:steam", card)) steam.add(card.title);
+        for (GameCard card : model.allGames) {
+            if (LibraryFilter.matches("store:steam", card)) steam.add(card.title);
         }
         assertEquals(Arrays.asList("Doom", "Portal"), steam);
         int installed = 0;
-        for (HomeModel.GameCard card : model.allGames) if (HomeModel.matches("installed", card)) installed++;
+        for (GameCard card : model.allGames) if (LibraryFilter.matches("installed", card)) installed++;
         assertEquals(3, installed);
         assertNotNull(AllGamesActivity.filterOf(model, "store:steam").storeName);
         // Games is every store's games, without Desktop.
         int games = 0;
-        for (HomeModel.GameCard card : model.allGames) if (HomeModel.matches(HomeModel.FILTER_GAMES, card)) games++;
+        for (GameCard card : model.allGames) if (LibraryFilter.matches(LibraryFilter.GAMES, card)) games++;
         assertEquals(3, games);
     }
 
@@ -355,7 +355,7 @@ public class HomeLibraryRowsTest {
     public void everythingInstalledNeedsNoInstalledChip() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", true, null), game(2, "Hades", "epic", true, null));
         List<String> filters = new ArrayList<>();
-        for (HomeModel.Filter filter : model().filters) filters.add(filter.key);
+        for (LibraryFilter filter : model().filters) filters.add(filter.key);
         assertEquals(Arrays.asList("all", "store:epic", "store:steam"), filters);
     }
 
@@ -366,9 +366,9 @@ public class HomeLibraryRowsTest {
         HomeModel model = model();
         // Grouped stays the rows per store.
         assertEquals(model.rows, model.rows(HomeView.Group.STORE));
-        List<HomeModel.Row> plain = model.rows(HomeView.Group.NONE);
+        List<LibraryRow> plain = model.rows(HomeView.Group.NONE);
         assertEquals(1, plain.size());
-        assertEquals(HomeModel.LIBRARY_ROW, plain.get(0).key);
+        assertEquals(LibraryRow.LIBRARY, plain.get(0).key);
         assertEquals(titles(model.library), titles(plain.get(0).cards));
         assertFalse(titles(plain.get(0).cards).contains("Doom"));
     }
@@ -385,24 +385,24 @@ public class HomeLibraryRowsTest {
                 game(3, "Hades", "epic", true, null), game(4, "Playnite", null, true, null),
                 game(5, "Doom", "steam", false, null));
         HomeModel model = model();
-        List<HomeModel.Row> parts = model.rows(HomeView.Group.TYPE);
+        List<LibraryRow> parts = model.rows(HomeView.Group.TYPE);
         assertEquals(2, parts.size());
         assertEquals("shelf:games", parts.get(0).key);
-        assertEquals(HomeModel.RowKind.GAMES, parts.get(0).kind);
+        assertEquals(LibraryRow.Kind.GAMES, parts.get(0).kind);
         // As in the store rows: the installed games by name, then the one not installed.
         assertEquals(Arrays.asList("Hades", "Portal", "Doom"), titles(parts.get(0).cards));
         // Each row is exactly what its All N tile's chip shows.
-        assertEquals(HomeModel.FILTER_GAMES, parts.get(0).filter);
-        for (HomeModel.Row part : parts) {
+        assertEquals(LibraryFilter.GAMES, parts.get(0).filter);
+        for (LibraryRow part : parts) {
             assertEquals(part.key, new HashSet<>(titles(part.cards)),
                     new HashSet<>(titles(AllGamesActivity.cardsOf(model, part.filter))));
-            HomeModel.Filter chip = AllGamesActivity.filterOf(model, part.filter);
+            LibraryFilter chip = AllGamesActivity.filterOf(model, part.filter);
             assertNotNull(part.key + " has its chip", chip);
             assertEquals(part.total, chip.count);
         }
         assertEquals("shelf:other", parts.get(1).key);
-        assertEquals(HomeModel.RowKind.OTHER, parts.get(1).kind);
-        assertEquals(HomeModel.FILTER_OTHER, parts.get(1).filter);
+        assertEquals(LibraryRow.Kind.OTHER, parts.get(1).kind);
+        assertEquals(LibraryFilter.OTHER, parts.get(1).filter);
         assertEquals(Arrays.asList("Desktop", "Playnite"), titles(parts.get(1).cards));
     }
 
@@ -413,9 +413,9 @@ public class HomeLibraryRowsTest {
         games.add(game(30, "Desktop", null, true, null));
         tower(Collections.emptyList(), games.toArray(new String[0]));
         HomeModel model = model();
-        HomeModel.Row part = model.rows(HomeView.Group.TYPE).get(0);
+        LibraryRow part = model.rows(HomeView.Group.TYPE).get(0);
         assertTrue(part.hasMore());
-        List<HomeModel.GameCard> whole = model.whole(part);
+        List<GameCard> whole = model.whole(part);
         assertEquals(23, whole.size());
         assertFalse("an app is not a game", titles(whole).contains("Desktop"));
     }
@@ -423,9 +423,9 @@ public class HomeLibraryRowsTest {
     @Test
     public void byTypeALibraryOfNoGamesFromStoresIsOneLibraryRow() throws Exception {
         tower(Collections.emptyList(), game(1, "Desktop", null, true, null), game(2, "Steam", null, true, null));
-        List<HomeModel.Row> parts = model().rows(HomeView.Group.TYPE);
+        List<LibraryRow> parts = model().rows(HomeView.Group.TYPE);
         assertEquals(1, parts.size());
-        assertEquals(HomeModel.LIBRARY_ROW, parts.get(0).key);
+        assertEquals(LibraryRow.LIBRARY, parts.get(0).key);
 
         rig.close();
         rig = new ConsoleRig(temporary.newFolder());
@@ -442,17 +442,17 @@ public class HomeLibraryRowsTest {
         games.add(game(30, "Hades", "epic", true, null));
         tower(Collections.emptyList(), games.toArray(new String[0]));
         HomeModel model = model();
-        List<HomeModel.GameCard> steam = model.whole(model.row("shelf:store:steam"));
+        List<GameCard> steam = model.whole(model.row("shelf:store:steam"));
         assertEquals(23, steam.size());
         assertEquals("Game 23", steam.get(22).title);
         assertFalse(titles(steam).contains("Hades"));
         // A row that already holds all its games is itself.
-        HomeModel.Row epic = model.row("shelf:store:epic");
+        LibraryRow epic = model.row("shelf:store:epic");
         assertEquals(epic.cards, model.whole(epic));
     }
 
-    private static HomeModel.GameCard titled(List<HomeModel.GameCard> cards, String title) {
-        for (HomeModel.GameCard card : cards) {
+    private static GameCard titled(List<GameCard> cards, String title) {
+        for (GameCard card : cards) {
             if (card.title.equals(title)) return card;
         }
         throw new AssertionError(title + " not in " + titles(cards));
@@ -474,7 +474,7 @@ public class HomeLibraryRowsTest {
         HomeModel after = model();
 
         assertEquals(Arrays.asList("Beta", "Newcomer"), titles(after.library));
-        List<HomeModel.GameCard> hidden = AllGamesActivity.cardsOf(after, HomeModel.FILTER_HIDDEN);
+        List<GameCard> hidden = AllGamesActivity.cardsOf(after, LibraryFilter.HIDDEN);
         assertEquals(Collections.singletonList("Alpha"), titles(hidden));
         assertEquals(7, hidden.get(0).appId);
 
@@ -500,7 +500,7 @@ public class HomeLibraryRowsTest {
     public void aCollectionRowsCardStillKnowsItsLibraryCardForWhichPc() throws Exception {
         tower(Collections.emptyList(), in(game(1, "Alpha", "steam", true, null), "VR"));
         HomeModel model = model();
-        HomeModel.GameCard card = model.rows(HomeView.Group.COLLECTION).get(0).cards.get(0);
+        GameCard card = model.rows(HomeView.Group.COLLECTION).get(0).cards.get(0);
         assertFalse(card.key.startsWith("game:"));
         assertEquals(titled(model.library, "Alpha").key, card.libraryKey);
     }
@@ -514,10 +514,10 @@ public class HomeLibraryRowsTest {
                 game(3, "Gamma", "steam", true, null));
         HomeModel model = model();
         assertEquals(Arrays.asList("Alpha", "Beta"),
-                titles(AllGamesActivity.cardsOf(model, HomeModel.COLLECTION_FILTER + "VR")));
+                titles(AllGamesActivity.cardsOf(model, LibraryFilter.COLLECTION_FILTER + "VR")));
         assertEquals(Collections.singletonList("Gamma"),
-                titles(AllGamesActivity.cardsOf(model, HomeModel.FILTER_NO_COLLECTION)));
-        assertEquals(Collections.emptyList(), AllGamesActivity.cardsOf(model, HomeModel.COLLECTION_FILTER + "Gone"));
+                titles(AllGamesActivity.cardsOf(model, LibraryFilter.NO_COLLECTION)));
+        assertEquals(Collections.emptyList(), AllGamesActivity.cardsOf(model, LibraryFilter.COLLECTION_FILTER + "Gone"));
     }
 
     @Test
@@ -532,17 +532,17 @@ public class HomeLibraryRowsTest {
                 found("Celeste", "gog"));
         HomeModel model = model();
         List<String> filters = new ArrayList<>();
-        for (HomeModel.Filter filter : model.filters) filters.add(filter.key + "=" + filter.count);
+        for (LibraryFilter filter : model.filters) filters.add(filter.key + "=" + filter.count);
         assertEquals(Arrays.asList("all=1", "store:steam=1", "collection:Couch co-op=1", "unadded=3", "unadded-collection:To add: Couch co-op=1",
                 "unadded-collection:To add: RPG=1", "unadded-collection:To add: Trending=2"), filters);
-        String trending = HomeModel.UNADDED_COLLECTION_FILTER + "To add: Trending";
+        String trending = LibraryFilter.UNADDED_COLLECTION_FILTER + "To add: Trending";
         assertEquals("To add: Trending", AllGamesActivity.filterOf(model, trending).storeName);
         assertEquals(Arrays.asList("Elden Ring", "It Takes Two"), titles(AllGamesActivity.cardsOf(model, trending)));
         assertEquals(Collections.singletonList("Elden Ring"),
-                titles(AllGamesActivity.cardsOf(model, HomeModel.UNADDED_COLLECTION_FILTER + "To add: RPG")));
+                titles(AllGamesActivity.cardsOf(model, LibraryFilter.UNADDED_COLLECTION_FILTER + "To add: RPG")));
         assertEquals("an added game's collection keeps only added games", Collections.singletonList("Portal"),
-                titles(AllGamesActivity.cardsOf(model, HomeModel.COLLECTION_FILTER + "Couch co-op")));
-        assertEquals(3, AllGamesActivity.cardsOf(model, HomeModel.FILTER_UNADDED).size());
+                titles(AllGamesActivity.cardsOf(model, LibraryFilter.COLLECTION_FILTER + "Couch co-op")));
+        assertEquals(3, AllGamesActivity.cardsOf(model, LibraryFilter.UNADDED).size());
     }
 
     @Test
@@ -554,7 +554,7 @@ public class HomeLibraryRowsTest {
                 "{\"install_id\":\"i1\",\"app_id\":1,\"title\":\"Alpha\"}", "[]")));
 
         HomeModel model = model();
-        HomeModel.GameCard running = titled(model.continuePlaying, "Alpha");
+        GameCard running = titled(model.continuePlaying, "Alpha");
         assertTrue(running.sourceHidden());
         assertEquals(Collections.singletonList("Beta"), titles(model.library));
 
@@ -616,14 +616,14 @@ public class HomeLibraryRowsTest {
         fourGames();
         HomeModel model = model().sorted(NEWEST);
         assertTrue(model.hasInstallationSplit());
-        List<HomeModel.Row> rows = model.rows(HomeView.Group.INSTALLATION);
+        List<LibraryRow> rows = model.rows(HomeView.Group.INSTALLATION);
         assertEquals(2, rows.size());
-        assertEquals(HomeModel.RowKind.INSTALLED, rows.get(0).kind);
+        assertEquals(LibraryRow.Kind.INSTALLED, rows.get(0).kind);
         assertEquals(Arrays.asList("Hades", "balatro"), titles(rows.get(0).cards));
-        assertEquals(HomeModel.RowKind.NOT_INSTALLED, rows.get(1).kind);
+        assertEquals(LibraryRow.Kind.NOT_INSTALLED, rows.get(1).kind);
         assertEquals(Arrays.asList("Celeste", "Apex"), titles(rows.get(1).cards));
         // Each row is exactly its chip.
-        for (HomeModel.Row row : rows) {
+        for (LibraryRow row : rows) {
             assertNotNull(row.filter, AllGamesActivity.filterOf(model, row.filter));
             assertEquals(row.total, AllGamesActivity.cardsOf(model, row.filter).size());
         }
@@ -652,12 +652,12 @@ public class HomeLibraryRowsTest {
 
     @Test
     public void aSortedRowOverTheCapStillEndsInItsAllTile() throws Exception {
-        String[] games = new String[HomeModel.ROW_CAP + 5];
+        String[] games = new String[LibraryRow.CAP + 5];
         for (int i = 0; i < games.length; i++) games[i] = game(i + 1, "Game " + (100 + i), "steam", true, 1000L + i);
         tower(Collections.emptyList(), games);
-        HomeModel.Row steam = model().sorted(NEWEST).row("shelf:store:steam");
+        LibraryRow steam = model().sorted(NEWEST).row("shelf:store:steam");
         assertTrue(steam.hasMore());
-        assertEquals(HomeModel.ROW_CAP, steam.cards.size());
+        assertEquals(LibraryRow.CAP, steam.cards.size());
         assertEquals(games.length, steam.total);
         assertEquals("Game " + (100 + games.length - 1), steam.cards.get(0).title);
     }

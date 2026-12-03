@@ -42,12 +42,12 @@ import java.util.function.Consumer;
 public final class HostSheet extends FrameLayout {
     /** A PC as the sheet says it. */
     static final class Row {
-        final HomeModel.HostCard card;
+        final HostCard card;
         final String status;
         final int dot;
         final boolean current;
 
-        Row(HomeModel.HostCard card, String status, int dot, boolean current) {
+        Row(HostCard card, String status, int dot, boolean current) {
             this.card = card;
             this.status = status;
             this.dot = dot;
@@ -56,7 +56,7 @@ public final class HostSheet extends FrameLayout {
     }
 
     /** What the row of this PC says. {@code game} is what Home knows it runs; {@code details} is null while the PC is not known yet. */
-    static Row rowOf(Context context, HomeModel.HostCard card, ComputerDetails details, String game, boolean current) {
+    static Row rowOf(Context context, HostCard card, ComputerDetails details, String game, boolean current) {
         PcGridAdapter.RowState state = details != null ? PcGridAdapter.rowState(details, false)
                 : card.online ? PcGridAdapter.RowState.READY : PcGridAdapter.RowState.OFFLINE;
         String status;
@@ -140,7 +140,7 @@ public final class HostSheet extends FrameLayout {
         this.onClosed = onClosed;
     }
 
-    void show(List<Row> list, Consumer<HomeModel.HostCard> onPick) {
+    void show(List<Row> list, Consumer<HostCard> onPick) {
         rows.removeAllViews();
         View first = null;
         LayoutInflater inflater = LayoutInflater.from(getContext());

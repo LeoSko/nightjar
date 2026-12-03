@@ -148,12 +148,12 @@ final class HomeChrome {
     }
 
     /** The PC capsule: its host's name and whether it answers; hidden until there is a host to name. */
-    void showHost(HomeModel.HostCard card, View.OnClickListener open) {
+    void showHost(HostCard card, View.OnClickListener open) {
         showHost(pc, card, open);
     }
 
     /** Any screen's PC capsule ({@code home_pc}, with its {@code home_pc_name} and {@code home_pc_dot}), as on Home. */
-    static void showHost(View pc, HomeModel.HostCard card, View.OnClickListener open) {
+    static void showHost(View pc, HostCard card, View.OnClickListener open) {
         if (card == null) {
             pc.setVisibility(View.GONE);
             return;

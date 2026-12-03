@@ -105,10 +105,10 @@ public class HomeHeroPlayTest {
     }
 
     private void pressPlayOnZelda() {
-        HomeModel.GameCard zelda = new HomeModel.GameCard("k:zelda", "Zelda", "tower", "Tower", 12, HomeModel.Badge.NONE, null, 1,
+        GameCard zelda = new GameCard("k:zelda", "Zelda", "tower", "Tower", 12, GameCard.Badge.NONE, null, 1,
                 false, false, Collections.singletonList("tower"), null);
         ReflectionHelpers.callInstanceMethod(home, "playHero",
-                ReflectionHelpers.ClassParameter.from(HomeModel.GameCard.class, zelda));
+                ReflectionHelpers.ClassParameter.from(GameCard.class, zelda));
         shadowOf(Looper.getMainLooper()).idle();
     }
 

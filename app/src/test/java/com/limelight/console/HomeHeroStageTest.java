@@ -158,8 +158,8 @@ public class HomeHeroStageTest {
         // Every game's cover is in memory, as after a load: the hero's cover, the shelves' covers, the backdrop and the art on
         // the stage are then what the screen itself makes of them, and one game's are one picture.
         MemoryAssetLoader memory = new MemoryAssetLoader();
-        for (java.util.List<HomeModel.GameCard> cards : Arrays.asList(model.allGames, model.library, model.continuePlaying, model.favourites)) {
-            for (HomeModel.GameCard card : cards) {
+        for (java.util.List<GameCard> cards : Arrays.asList(model.allGames, model.library, model.continuePlaying, model.favourites)) {
+            for (GameCard card : cards) {
                 memory.populateCache(new CachedAppAssetLoader.LoaderTuple(tower, CoverLoaders.appOf(card.title, card.appId, card.source)),
                         new ScaledBitmap(COVER_W, COVER_H, cover(card.title)));
             }
@@ -262,8 +262,8 @@ public class HomeHeroStageTest {
     }
 
     /** The game the hero of a phone or a handheld is about. */
-    private static HomeModel.GameCard heroGame(RecyclerView list) {
-        return (HomeModel.GameCard) list.getLayoutManager().findViewByPosition(0).getTag(HomeHeroStage.GAME);
+    private static GameCard heroGame(RecyclerView list) {
+        return (GameCard) list.getLayoutManager().findViewByPosition(0).getTag(HomeHeroStage.GAME);
     }
 
     /**
@@ -300,9 +300,9 @@ public class HomeHeroStageTest {
             View item = list.getLayoutManager().findViewByPosition(0);
             assertNotNull("the hero is the list's first item", item);
             Object game = item.getTag(HomeHeroStage.GAME);
-            assertTrue("it says whose art the stage shows", game instanceof HomeModel.GameCard);
+            assertTrue("it says whose art the stage shows", game instanceof GameCard);
             TextView title = item.findViewById(R.id.hero_title);
-            assertEquals(((HomeModel.GameCard) game).title, title.getText().toString());
+            assertEquals(((GameCard) game).title, title.getText().toString());
             View words = item.findViewById(R.id.hero_words);
             int window = home.getWindow().getDecorView().getHeight();
             int foot = topOf(words) + words.getHeight();
@@ -332,7 +332,7 @@ public class HomeHeroStageTest {
             assertEquals(View.VISIBLE, stage.getVisibility());
             assertEquals(0f, stage.getTranslationY(), 0f);
 
-            assertTheStageHasTheArtOf(home, ((HomeModel.GameCard) game).title);
+            assertTheStageHasTheArtOf(home, ((GameCard) game).title);
             capture(home, "home-phone-night");
         } finally {
             controller.pause().stop().destroy();
@@ -409,7 +409,7 @@ public class HomeHeroStageTest {
             RecyclerView list = show(home);
             View item = list.getLayoutManager().findViewByPosition(0);
             assertNotNull(item);
-            assertTrue(item.getTag(HomeHeroStage.GAME) instanceof HomeModel.GameCard);
+            assertTrue(item.getTag(HomeHeroStage.GAME) instanceof GameCard);
             assertNotNull("the handheld's hero has the line too", item.findViewById(R.id.hero_line));
             HeroStageView stage = stage(home);
             assertEquals(View.VISIBLE, stage.getVisibility());

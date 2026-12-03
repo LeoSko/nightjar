@@ -67,7 +67,7 @@ final class HomeGameActions {
         return online;
     }
 
-    void openGame(HomeModel.GameCard card) {
+    void openGame(GameCard card) {
         // A game in several PCs' libraries asks which one first; a found game that is not added opens as before.
         if (!card.notAdded() && card.hostCount > 1 && askHost(card)) {
             return;
@@ -76,7 +76,7 @@ final class HomeGameActions {
     }
 
     /** Starts or resumes the game from the hero; a game that needs its page first opens that. */
-    void playHero(HomeModel.GameCard card) {
+    void playHero(GameCard card) {
         Activity activity = host.activity();
         ComputerDetails pc = host.feed().host(card.hostUuid);
         if (HomeHero.opensPage(card, pc)) {
@@ -96,7 +96,7 @@ final class HomeGameActions {
         NvApp app = CoverLoaders.appOf(card.title, card.appId, card.source);
         PlayPlan plan = HomeHero.planOf(page, app, pc);
         if (plan.kind == PlayPlan.Kind.START) {
-            host.play(app, pc, card.badge == HomeModel.Badge.NONE ? LaunchSource.CONSOLE_PLAY : LaunchSource.CONSOLE_RESUME);
+            host.play(app, pc, card.badge == GameCard.Badge.NONE ? LaunchSource.CONSOLE_PLAY : LaunchSource.CONSOLE_RESUME);
             return;
         }
         // Starting closes what runs there, so it asks as the game's page does.
@@ -125,7 +125,7 @@ final class HomeGameActions {
     }
 
     /** Asks, then ends the game on its PC; Home reads the PC again once that answered. */
-    void quitHero(HomeModel.GameCard card) {
+    void quitHero(GameCard card) {
         Activity activity = host.activity();
         ComputerDetails pc = host.feed().host(card.hostUuid);
         if (pc == null) return;
@@ -143,7 +143,7 @@ final class HomeGameActions {
      *
      * @return false when there is nothing to ask (no library read yet): the card's own PC opens instead
      */
-    private boolean askHost(HomeModel.GameCard card) {
+    private boolean askHost(GameCard card) {
         final ConsoleRepository repo = host.repository();
         final String libraryKey = card.libraryKey;
         if (repo == null || libraryKey == null) {
@@ -183,7 +183,7 @@ final class HomeGameActions {
     }
 
     /** The long-press menu of a game card: star or unstar it, hide it. A game not added has no app id for either. */
-    void askFavourite(HomeModel.GameCard card) {
+    void askFavourite(GameCard card) {
         if (host.repository() == null || card.notAdded()) {
             return;
         }
@@ -199,7 +199,7 @@ final class HomeGameActions {
         List<CharSequence> labels = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         // A phone's hero has room for one button, Play: Quit game is here, on Hold OK and Y too.
-        if (card.badge == HomeModel.Badge.RUNNING && !OfflineLook.allAway(card.hostUuids, host.feed()::host)) {
+        if (card.badge == GameCard.Badge.RUNNING && !OfflineLook.allAway(card.hostUuids, host.feed()::host)) {
             ComputerDetails pc = host.feed().host(card.hostUuid);
             if (pc != null && pc.hasPermission(ComputerDetails.PERMISSION_LAUNCH)) {
                 labels.add(activity.getString(R.string.applist_menu_quit));
@@ -256,7 +256,7 @@ final class HomeGameActions {
      * Stars or unstars on the star thread and paints the saved result right away, from the stored library;
      * the normal reload follows and takes over.
      */
-    void setFavourite(HomeModel.GameCard card, boolean starred) {
+    void setFavourite(GameCard card, boolean starred) {
         final ConsoleRepository repo = host.repository();
         if (repo == null || card.notAdded()) {
             return;

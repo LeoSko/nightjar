@@ -166,7 +166,7 @@ public class HomePollNewsTest {
         settle(home);
 
         HomeModel initial = ReflectionHelpers.getField(home, "model");
-        assertEquals(HomeModel.Badge.RUNNING, initial.library.get(0).badge);
+        assertEquals(GameCard.Badge.RUNNING, initial.library.get(0).badge);
         assertEquals(1, initial.continuePlaying.size());
 
         // Simulate disconnecting from the stream and returning to Home.
@@ -201,7 +201,7 @@ public class HomePollNewsTest {
         settle(home);
 
         HomeModel updated = ReflectionHelpers.getField(home, "model");
-        assertEquals("running badge cleared after disconnect", HomeModel.Badge.NONE, updated.library.get(0).badge);
+        assertEquals("running badge cleared after disconnect", GameCard.Badge.NONE, updated.library.get(0).badge);
         assertTrue("running game removed from Continue Playing when idle", updated.continuePlaying.isEmpty());
     }
 }

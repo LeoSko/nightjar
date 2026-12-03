@@ -246,21 +246,21 @@ public class FavouritesShelvesTest {
 
     private ConsoleHomeAdapter.Listener recorder(List<RecordedMenu> menus) {
         return new ConsoleHomeAdapter.Listener() {
-            @Override public void onGame(HomeModel.GameCard card) {
+            @Override public void onGame(GameCard card) {
             }
 
-            @Override public void onGameMenu(HomeModel.GameCard card) {
+            @Override public void onGameMenu(GameCard card) {
                 menus.add(new RecordedMenu(card.title, card.favourite));
             }
 
-            @Override public void onGameToggleFavourite(HomeModel.GameCard card) {
+            @Override public void onGameToggleFavourite(GameCard card) {
                 toggles.add(card.title);
             }
 
-            @Override public void onHost(HomeModel.HostCard card) {
+            @Override public void onHost(HostCard card) {
             }
 
-            @Override public void onHostOptions(HomeModel.HostCard card) {
+            @Override public void onHostOptions(HostCard card) {
                 hostOptions.add(card.uuid);
             }
         };
@@ -374,16 +374,16 @@ public class FavouritesShelvesTest {
         HomeModel renumbered = model();
         assertEquals(java.util.Collections.singletonList("Zelda"), titles(renumbered.favourites));
         assertEquals(40, renumbered.favourites.get(0).appId);
-        for (HomeModel.GameCard card : renumbered.library) {
+        for (GameCard card : renumbered.library) {
             assertEquals(card.title, "Zelda".equals(card.title), card.favourite);
         }
         assertTrue(rig.repository.isFavourite("tower", "t-zelda", 40));
         assertFalse(rig.repository.isFavourite("tower", "t-other", 12));
     }
 
-    private static List<String> titles(List<HomeModel.GameCard> cards) {
+    private static List<String> titles(List<GameCard> cards) {
         List<String> titles = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) {
+        for (GameCard card : cards) {
             titles.add(card.title);
         }
         return titles;

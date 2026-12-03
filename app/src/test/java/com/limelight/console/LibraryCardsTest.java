@@ -80,11 +80,11 @@ public class LibraryCardsTest {
 
     private ConsoleHomeAdapter adapter(HomeModel model) {
         ConsoleHomeAdapter adapter = new ConsoleHomeAdapter(context, null, uuid -> null, new ConsoleHomeAdapter.Listener() {
-            @Override public void onGame(HomeModel.GameCard card) { games.add(card.title); }
-            @Override public void onGameMenu(HomeModel.GameCard card) { }
-            @Override public void onGameToggleFavourite(HomeModel.GameCard card) { }
-            @Override public void onHost(HomeModel.HostCard card) { }
-            @Override public void onHostOptions(HomeModel.HostCard card) { }
+            @Override public void onGame(GameCard card) { games.add(card.title); }
+            @Override public void onGameMenu(GameCard card) { }
+            @Override public void onGameToggleFavourite(GameCard card) { }
+            @Override public void onHost(HostCard card) { }
+            @Override public void onHostOptions(HostCard card) { }
             @Override public void onAllGames(String filter) { opened.add(filter); }
         });
         adapter.setTelevision(true);
@@ -177,7 +177,7 @@ public class LibraryCardsTest {
                 "{\"install_id\":\"i1\",\"app_id\":1,\"title\":\"Hades\",\"game_id\":\"g1\","
                         + "\"store\":{\"source\":\"steam\",\"name\":\"Steam\"},\"installed\":true,\"running\":false,"
                         + "\"playtime_minutes\":150,\"last_played\":" + twoHoursAgoSec + "}");
-        HomeModel.GameCard card = named(model(), "Hades");
+        GameCard card = named(model(), "Hades");
         String line = HomeAmbience.factsOf(context, card, Arrays.asList("Action", "Roguelike", "Indie"), nowMs);
         assertEquals("Steam · Action · Roguelike · 2.5 h · " + PlayedWhen.of(context, twoHoursAgoSec * 1000L, nowMs), line);
         assertEquals("45 min", HomeAmbience.formatPlaytime(context, 45L));
@@ -194,8 +194,8 @@ public class LibraryCardsTest {
         assertEquals("23", shelf(adapter(model()), "shelf:store:steam").count.getText().toString());
     }
 
-    private static HomeModel.GameCard named(HomeModel model, String title) {
-        for (HomeModel.GameCard game : model.allGames) {
+    private static GameCard named(HomeModel model, String title) {
+        for (GameCard game : model.allGames) {
             if (game.title.equals(title)) return game;
         }
         throw new AssertionError(title);
@@ -233,8 +233,8 @@ public class LibraryCardsTest {
         for (int i = 0; i < list.length; i++) list[i] = game(i + 1, String.format("Game %02d", i), "steam", true, null);
         tower(Collections.emptyList(), list);
         ConsoleHomeAdapter adapter = adapter(model());
-        assertEquals("twenty posters and the tile", HomeModel.ROW_CAP + 1, count(adapter, "shelf:store:steam"));
-        ShelfAdapter.CardHolder tile = card(adapter, "shelf:store:steam", HomeModel.ROW_CAP);
+        assertEquals("twenty posters and the tile", LibraryRow.CAP + 1, count(adapter, "shelf:store:steam"));
+        ShelfAdapter.CardHolder tile = card(adapter, "shelf:store:steam", LibraryRow.CAP);
         assertTrue(tile.tile);
         assertEquals("23", tile.allCount.getText().toString());
         assertEquals("Steam", tile.allName.getText().toString());
@@ -337,7 +337,7 @@ public class LibraryCardsTest {
                 game(3, "Hades", "epic", true, null), game(4, "Desktop", null, true, null), found("Celeste", "gog"));
         HomeModel model = model();
         List<String> chips = new ArrayList<>();
-        for (HomeModel.Filter f : model.filters) chips.add(f.key + "=" + f.count);
+        for (LibraryFilter f : model.filters) chips.add(f.key + "=" + f.count);
         assertEquals(Arrays.asList("all=4", "installed=3", "not-installed=1", "games=3", "store:steam=2", "store:epic=1", "other=1", "unadded=1"), chips);
         assertEquals(Arrays.asList("Doom", "Portal"), titles(AllGamesActivity.cardsOf(model, "store:steam")));
         assertEquals(Arrays.asList("Desktop", "Hades", "Portal"), titles(AllGamesActivity.cardsOf(model, "installed")));
@@ -359,7 +359,7 @@ public class LibraryCardsTest {
     @Test
     public void aGridSetsTheWidthOfItsCardsAndTheirCovers() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", true, null));
-        HomeModel.GameCard portal = model().allGames.get(0);
+        GameCard portal = model().allGames.get(0);
         ShelfAdapter.Env env = new ShelfAdapter.Env(context, null, uuid -> null, null);
         env.cardWidthPx = 250;
         env.coverHeightPx = ShelfAdapter.coverHeight(context, true, 250);
@@ -446,9 +446,9 @@ public class LibraryCardsTest {
         assertEquals(Gravity.BOTTOM | Gravity.START, ((FrameLayout.LayoutParams) portal.store.getLayoutParams()).gravity);
     }
 
-    private static List<String> titles(List<HomeModel.GameCard> cards) {
+    private static List<String> titles(List<GameCard> cards) {
         List<String> titles = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) titles.add(card.title);
+        for (GameCard card : cards) titles.add(card.title);
         return titles;
     }
 }

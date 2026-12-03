@@ -69,15 +69,15 @@ final class AllGamesFactFilter {
     /** Reads the facts kept for the library's games, then asks for the missing ones in the background. */
     void loadFacts() {
         if (destroyed || !GameInfo.factsWanted(activity)) return;
-        List<HomeModel.GameCard> cards = AllGamesActivity.cardsOf(model.get(), HomeModel.FILTER_ALL);
+        List<GameCard> cards = AllGamesActivity.cardsOf(model.get(), LibraryFilter.ALL);
         // The keys are part of it: corrected keys ask again for the games a refused key found nothing for.
         StringBuilder signature = new StringBuilder(GameInfo.keys(activity).json(true, true).toString()).append('|');
-        for (HomeModel.GameCard card : cards) signature.append(card.key).append(';');
+        for (GameCard card : cards) signature.append(card.key).append(';');
         if (signature.toString().equals(factsLoadedFor)) return;
         factsLoadedFor = signature.toString();
         List<String> keys = new ArrayList<>();
         List<GameInfo.Game> games = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) {
+        for (GameCard card : cards) {
             keys.add(card.key);
             games.add(new GameInfo.Game(card.title, card.source == null ? null : card.source.gameId,
                     card.source == null ? null : card.source.storeSource, card.source == null ? null : card.source.storeId));
@@ -127,14 +127,14 @@ final class AllGamesFactFilter {
     }
 
     /** The cards the Genre and Length choices leave; every card when no game has facts. Draws the chips. */
-    List<HomeModel.GameCard> withFacts(List<HomeModel.GameCard> cards) {
+    List<GameCard> withFacts(List<GameCard> cards) {
         factsLibrary = null;
         if (facts.isEmpty() || !GameInfo.factsWanted(activity)) {
             bindFactChips();
             return cards;
         }
-        List<HomeModel.GameCard> sourceCards = AllGamesActivity.cardsOf(model.get(), filter.get());
-        GameInfoFilter.Result<HomeModel.GameCard> result = GameInfoFilter.apply(sourceCards,
+        List<GameCard> sourceCards = AllGamesActivity.cardsOf(model.get(), filter.get());
+        GameInfoFilter.Result<GameCard> result = GameInfoFilter.apply(sourceCards,
                 card -> facts.get(card.key), genreChoice, lengthChoice);
         if (result == null) {
             bindFactChips();
@@ -161,9 +161,9 @@ final class AllGamesFactFilter {
         bindFactChips();
         if (genreChoice == null && lengthChoice == null) return cards;
         Set<String> keep = new HashSet<>();
-        for (HomeModel.GameCard card : result.shown) keep.add(card.key);
-        List<HomeModel.GameCard> out = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) {
+        for (GameCard card : result.shown) keep.add(card.key);
+        List<GameCard> out = new ArrayList<>();
+        for (GameCard card : cards) {
             if (keep.contains(card.key)) out.add(card);
         }
         return out;

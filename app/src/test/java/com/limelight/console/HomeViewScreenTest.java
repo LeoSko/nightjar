@@ -335,7 +335,7 @@ public class HomeViewScreenTest {
         List<String> menus = new ArrayList<>();
         ConsoleHomeAdapter.Listener recorder = (ConsoleHomeAdapter.Listener) java.lang.reflect.Proxy.newProxyInstance(
                 getClass().getClassLoader(), new Class<?>[] {ConsoleHomeAdapter.Listener.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("onGameMenu")) menus.add(((HomeModel.GameCard) args[0]).title);
+                    if (method.getName().equals("onGameMenu")) menus.add(((GameCard) args[0]).title);
                     return method.getReturnType() == boolean.class ? false : null;
                 });
         ConsoleHomeListAdapter adapter = new ConsoleHomeListAdapter(home, null, uuid -> null, recorder, true);

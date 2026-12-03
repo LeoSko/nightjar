@@ -46,7 +46,7 @@ final class GameOpener {
         Set<String> adding();
     }
 
-    static void open(Screen screen, Executor worker, HomeModel.GameCard card) {
+    static void open(Screen screen, Executor worker, GameCard card) {
         if (!card.notAdded()) {
             showDetail(screen, card.hostUuid, card.appId, card.title, card.hostName);
             return;

@@ -357,18 +357,18 @@ public class ConsoleHomeActivity extends NightjarActivity implements HostFeed.Li
 
     private ConsoleHomeAdapter.Listener cardListener() {
         return new ConsoleHomeAdapter.Listener() {
-            @Override public void onGame(HomeModel.GameCard card) { gameActions.openGame(card); }
-            @Override public void onGameMenu(HomeModel.GameCard card) { askFavourite(card); }
-            @Override public void onGameToggleFavourite(HomeModel.GameCard card) { gameActions.setFavourite(card, !card.favourite); }
-            @Override public void onHost(HomeModel.HostCard card) { openHost(card); }
-            @Override public void onHostOptions(HomeModel.HostCard card) { capsule.showOptions(card); }
+            @Override public void onGame(GameCard card) { gameActions.openGame(card); }
+            @Override public void onGameMenu(GameCard card) { askFavourite(card); }
+            @Override public void onGameToggleFavourite(GameCard card) { gameActions.setFavourite(card, !card.favourite); }
+            @Override public void onHost(HostCard card) { openHost(card); }
+            @Override public void onHostOptions(HostCard card) { capsule.showOptions(card); }
             @Override public void onAllGames(String filter) {
                 startActivity(new Intent(ConsoleHomeActivity.this, allGamesActivity())
                         .putExtra(AllGamesActivity.EXTRA_FILTER, filter));
             }
-            @Override public void onHeroPlay(HomeModel.GameCard card) { playHero(card); }
-            @Override public void onHeroQuit(HomeModel.GameCard card) { gameActions.quitHero(card); }
-            @Override public void onHeroShown(HomeModel.GameCard card) {
+            @Override public void onHeroPlay(GameCard card) { playHero(card); }
+            @Override public void onHeroQuit(GameCard card) { gameActions.quitHero(card); }
+            @Override public void onHeroShown(GameCard card) {
                 if (ambience != null) ambience.heroShown(card);
             }
             @Override public void onHeroFocus(CharSequence go) {
@@ -760,12 +760,12 @@ public class ConsoleHomeActivity extends NightjarActivity implements HostFeed.Li
         return focus.revealFor(position);
     }
 
-    private void playHero(HomeModel.GameCard card) {
+    private void playHero(GameCard card) {
         gameActions.playHero(card);
     }
 
     /** The long-press menu of a game card: star or unstar it, hide it. A game not added has no app id for either. */
-    void askFavourite(HomeModel.GameCard card) {
+    void askFavourite(GameCard card) {
         gameActions.askFavourite(card);
     }
 
@@ -807,7 +807,7 @@ public class ConsoleHomeActivity extends NightjarActivity implements HostFeed.Li
         return AllGamesActivity.class;
     }
 
-    private void openHost(HomeModel.HostCard card) {
+    private void openHost(HostCard card) {
         if (!card.online) {
             // A PC that is away is woken from here; one that cannot be (no MAC address yet) goes to the list of PCs.
             if (!wake.wake(card.uuid)) {

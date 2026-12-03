@@ -43,16 +43,16 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
     /** One card of a shelf: a game, a host or a row's "All N" tile, found again across a refresh by its stable key. */
     static final class Item {
         final String key;
-        final HomeModel.GameCard game;
-        final HomeModel.HostCard host;
+        final GameCard game;
+        final HostCard host;
         /** The row an "All N" tile opens in All games; null on other cards. */
-        final HomeModel.Row all;
+        final LibraryRow all;
 
-        Item(String key, HomeModel.GameCard game, HomeModel.HostCard host) {
+        Item(String key, GameCard game, HostCard host) {
             this(key, game, host, null);
         }
 
-        private Item(String key, HomeModel.GameCard game, HomeModel.HostCard host, HomeModel.Row all) {
+        private Item(String key, GameCard game, HostCard host, LibraryRow all) {
             this.key = key;
             this.game = game;
             this.host = host;
@@ -60,7 +60,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         }
 
         /** The tile that ends a row with more games than it shows. */
-        static Item allOf(HomeModel.Row row) {
+        static Item allOf(LibraryRow row) {
             return new Item("all:" + row.key, null, null, row);
         }
 
@@ -89,7 +89,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         /** The covers that step back while one has focus. */
         final com.limelight.ui.CoverCard.Group coverGroup = new com.limelight.ui.CoverCard.Group();
         /** A game's second line where a shelf says something else than where it is; null keeps that. */
-        Function<HomeModel.GameCard, CharSequence> line;
+        Function<GameCard, CharSequence> line;
         /** On a handheld covers go without a caption: their art carries the title, as in the app grid. */
         final boolean captions;
 
@@ -305,7 +305,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
          * What a screen reader says for a game card, whether or not the card shows it: the title, the store, Running
          * or Suspended, Not installed or Not added, where it is and the star.
          */
-        static String describe(Context context, HomeModel.GameCard card, String where, CharSequence state) {
+        static String describe(Context context, GameCard card, String where, CharSequence state) {
             StringBuilder description = new StringBuilder(card.title);
             String storeName = card.storeName();
             if (storeName != null) description.append(", ").append(storeName);
@@ -318,7 +318,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         }
 
         /** The hero's line over the focused game's title: store · state · not installed · where. */
-        static String metaOf(Context context, HomeModel.GameCard card) {
+        static String metaOf(Context context, GameCard card) {
             StringBuilder meta = new StringBuilder();
             String storeName = card.storeName();
             if (storeName != null) meta.append(storeName).append(" · ");
@@ -330,7 +330,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         }
 
         /** Not installed, Not added (the host adds it on request) or Add it on the PC; null for a game that can start. */
-        static CharSequence availabilityOf(Context context, HomeModel.GameCard card) {
+        static CharSequence availabilityOf(Context context, GameCard card) {
             if (card.notAdded()) {
                 return context.getString(card.addable ? R.string.console_chip_not_added : R.string.console_add_on_pc);
             }
@@ -353,7 +353,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         }
 
         void bindGame(String shelf, Item item) {
-            HomeModel.GameCard card = item.game;
+            GameCard card = item.game;
             Context context = env.context;
             if (itemView instanceof com.limelight.ui.CoverCard) {
                 com.limelight.ui.CoverCard cover = (com.limelight.ui.CoverCard) itemView;
@@ -389,10 +389,10 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
             CharSequence state = away ? null : stateOf(context, card);
             badge.setText(state);
             badge.setVisibility(state == null ? View.GONE : View.VISIBLE);
-            badge.setActivated(state != null && card.badge == HomeModel.Badge.RUNNING);
+            badge.setActivated(state != null && card.badge == GameCard.Badge.RUNNING);
             if (star != null) {
                 badge.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                        state != null && card.badge == HomeModel.Badge.RUNNING ? R.drawable.ic_live_dot : 0, 0, 0, 0);
+                        state != null && card.badge == GameCard.Badge.RUNNING ? R.drawable.ic_live_dot : 0, 0, 0, 0);
                 star.setVisibility(card.favourite ? View.VISIBLE : View.GONE);
             }
             if (store != null) bindStore(context, card);
@@ -426,14 +426,14 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         }
 
         /** The poster's foot says Not installed or what adding takes; the hero's line names the store. */
-        private void bindStore(Context context, HomeModel.GameCard card) {
+        private void bindStore(Context context, GameCard card) {
             CharSequence label = availabilityOf(context, card);
             store.setText(label);
             store.setVisibility(label == null ? View.GONE : View.VISIBLE);
         }
 
         /** A row's name, as its heading and its "All N" tile say it. */
-        static CharSequence rowTitle(Context context, HomeModel.Row row) {
+        static CharSequence rowTitle(Context context, LibraryRow row) {
             switch (row.kind) {
                 case STORE:
                 case COLLECTION:
@@ -451,19 +451,19 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
                 case NOT_INSTALLED:
                     return context.getString(R.string.console_chip_not_installed);
                 default:
-                    return context.getString(HomeModel.FILTER_ALL.equals(row.filter) || HomeModel.LIBRARY_ROW.equals(row.key)
+                    return context.getString(LibraryFilter.ALL.equals(row.filter) || LibraryRow.LIBRARY.equals(row.key)
                             ? R.string.console_section_library : R.string.console_row_other);
             }
         }
 
         /** What a screen reader says for a row's "All N" tile. */
-        static String describeAll(Context context, HomeModel.Row row) {
+        static String describeAll(Context context, LibraryRow row) {
             return context.getResources().getQuantityString(R.plurals.console_all_tile_description, row.total,
                     rowTitle(context, row), row.total);
         }
 
         void bindAll(String shelf, Item item) {
-            HomeModel.Row row = item.all;
+            LibraryRow row = item.all;
             Context context = env.context;
             setFrameHeight();
             allCount.setText(String.format(java.util.Locale.getDefault(), "%d", row.total));
@@ -490,14 +490,14 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
             });
         }
 
-        static String whereOf(Context context, HomeModel.GameCard card) {
+        static String whereOf(Context context, GameCard card) {
             return card.hostCount > 1 ? context.getString(R.string.console_card_on_hosts, card.hostCount)
                     : context.getString(R.string.console_card_on_host, card.hostName);
         }
 
-        static CharSequence stateOf(Context context, HomeModel.GameCard card) {
-            if (card.badge == HomeModel.Badge.RUNNING) return context.getString(R.string.console_badge_running);
-            if (card.badge == HomeModel.Badge.SUSPENDED) return context.getString(R.string.console_badge_suspended);
+        static CharSequence stateOf(Context context, GameCard card) {
+            if (card.badge == GameCard.Badge.RUNNING) return context.getString(R.string.console_badge_running);
+            if (card.badge == GameCard.Badge.SUSPENDED) return context.getString(R.string.console_badge_suspended);
             return null;
         }
 
@@ -507,7 +507,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
         }
 
         void bindHost(String shelf, Item item) {
-            HomeModel.HostCard card = item.host;
+            HostCard card = item.host;
             Context context = env.context;
             imageText.setVisibility(View.GONE);
             image.setImageResource(R.drawable.ic_computer);
@@ -567,7 +567,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
          * that way, the D-pad marks the three dots (the card keeps focus, as in the list of PCs); Center
          * opens them, the way back unmarks.
          */
-        private boolean onHostKey(HomeModel.HostCard card, int keyCode, KeyEvent event) {
+        private boolean onHostKey(HostCard card, int keyCode, KeyEvent event) {
             boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
             if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_X || com.limelight.ui.InputSource.isMoreKey(event)
                     || (keyCode == KeyEvent.KEYCODE_F10 && event.isShiftPressed())) {
@@ -626,7 +626,7 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
             return adapter == null || position >= adapter.getItemCount() - 1;
         }
 
-        static String hostLine(Context context, HomeModel.HostCard card) {
+        static String hostLine(Context context, HostCard card) {
             switch (card.line) {
                 case GAMES:
                     return context.getString(R.string.console_host_games, card.gameCount);

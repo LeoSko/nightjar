@@ -67,10 +67,10 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         final int type;
         final String key;
         final CharSequence title;
-        final HomeModel.GameCard game;
-        final HomeModel.HostCard host;
+        final GameCard game;
+        final HostCard host;
 
-        Row(int type, String key, CharSequence title, HomeModel.GameCard game, HomeModel.HostCard host) {
+        Row(int type, String key, CharSequence title, GameCard game, HostCard host) {
             this.type = type;
             this.key = key;
             this.title = title;
@@ -169,35 +169,35 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         rows.clear();
         if (!model.favourites.isEmpty()) {
             rows.add(new Row(HEADER, "header:favourites", context.getString(R.string.console_section_favourites), null, null));
-            for (HomeModel.GameCard card : model.favourites) {
+            for (GameCard card : model.favourites) {
                 rows.add(new Row(COVER_GAME, card.key, null, card, null));
             }
         }
         if (!model.continuePlaying.isEmpty()) {
             rows.add(new Row(HEADER, "header:continue", context.getString(R.string.console_section_continue), null, null));
-            for (HomeModel.GameCard card : model.continuePlaying) {
+            for (GameCard card : model.continuePlaying) {
                 // A TV has no wide card: the hero says where the game runs.
                 rows.add(new Row(tv != null ? COVER_GAME : WIDE_GAME, card.key, null, card, null));
             }
         }
         if (group != HomeView.Group.NONE) {
-            for (HomeModel.Row part : model.rows(group)) {
-                List<HomeModel.GameCard> cards = model.whole(part);
+            for (LibraryRow part : model.rows(group)) {
+                List<GameCard> cards = model.whole(part);
                 if (cards.isEmpty()) continue;
                 rows.add(new Row(HEADER, "header:" + part.key, ShelfAdapter.CardHolder.rowTitle(context, part), null, null));
-                for (HomeModel.GameCard card : cards) {
+                for (GameCard card : cards) {
                     rows.add(new Row(libraryType(), card.key, null, card, null));
                 }
             }
         } else if (!model.library.isEmpty()) {
             rows.add(new Row(HEADER, "header:library", context.getString(R.string.console_section_library), null, null));
-            for (HomeModel.GameCard card : model.library) {
+            for (GameCard card : model.library) {
                 rows.add(new Row(libraryType(), card.key, null, card, null));
             }
         }
         if (!model.hosts.isEmpty()) {
             rows.add(new Row(HEADER, "header:hosts", context.getString(R.string.console_section_hosts), null, null));
-            for (HomeModel.HostCard card : model.hosts) {
+            for (HostCard card : model.hosts) {
                 rows.add(new Row(HOST, "host:" + card.uuid, null, null, card));
             }
         }
@@ -280,8 +280,8 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
     int initialFocus() {
         int anywhere = -1;
         for (int i = 0; i < rows.size(); i++) {
-            HomeModel.GameCard game = rows.get(i).game;
-            if (game != null && game.badge == HomeModel.Badge.RUNNING) {
+            GameCard game = rows.get(i).game;
+            if (game != null && game.badge == GameCard.Badge.RUNNING) {
                 if (rows.get(i).type == WIDE_GAME) {
                     return i;
                 }
@@ -453,12 +453,12 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
             });
         }
 
-        void bindGame(HomeModel.GameCard card, boolean libraryCover) {
+        void bindGame(GameCard card, boolean libraryCover) {
             bindGame(card, libraryCover, null);
         }
 
         /** {@code line} replaces the "on host" line (the List layout's store and last played); null keeps it. */
-        void bindGame(HomeModel.GameCard card, boolean libraryCover, String line) {
+        void bindGame(GameCard card, boolean libraryCover, String line) {
             if (libraryCover && coverHeightPx > 0) {
                 ViewGroup.LayoutParams params = frame.getLayoutParams();
                 if (params.height != coverHeightPx) {
@@ -489,9 +489,9 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
             CharSequence state = null;
             if (away) {
                 state = null;
-            } else if (card.badge == HomeModel.Badge.RUNNING) {
+            } else if (card.badge == GameCard.Badge.RUNNING) {
                 state = context.getString(R.string.console_badge_running);
-            } else if (card.badge == HomeModel.Badge.SUSPENDED) {
+            } else if (card.badge == GameCard.Badge.SUSPENDED) {
                 state = context.getString(R.string.console_badge_suspended);
             }
             badge.setText(state);
@@ -539,7 +539,7 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
         }
 
         /** A line of the List layout: the game as its card is, with its store and when it was last played under the title. */
-        void bindLine(String key, HomeModel.GameCard card) {
+        void bindLine(String key, GameCard card) {
             // The newest any of the game's PCs says, as Recently played takes it.
             bindGame(card, false, listLine(context, card.storeName(), card.lastPlayed, System.currentTimeMillis() / 1000));
             if (tv == null) {
@@ -573,7 +573,7 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
                     || keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
         }
 
-        void bindHost(HomeModel.HostCard card) {
+        void bindHost(HostCard card) {
             imageText.setVisibility(View.GONE);
             image.setImageResource(R.drawable.ic_computer);
             image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -622,7 +622,7 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
          * that way, the D-pad marks the three dots (the card keeps focus, as in the list of PCs); Center
          * opens them, the way back unmarks.
          */
-        private boolean onHostKey(HomeModel.HostCard card, int keyCode, KeyEvent event) {
+        private boolean onHostKey(HostCard card, int keyCode, KeyEvent event) {
             boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
             if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_X || com.limelight.ui.InputSource.isMoreKey(event)
                     || (keyCode == KeyEvent.KEYCODE_F10 && event.isShiftPressed())) {
@@ -691,7 +691,7 @@ final class ConsoleHomeListAdapter extends RecyclerView.Adapter<RecyclerView.Vie
             return true;
         }
 
-        private String hostLine(HomeModel.HostCard card) {
+        private String hostLine(HostCard card) {
             switch (card.line) {
                 case GAMES:
                     return context.getString(R.string.console_host_games, card.gameCount);

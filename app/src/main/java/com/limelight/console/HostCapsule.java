@@ -65,9 +65,9 @@ final class HostCapsule {
     }
 
     /** The PC the capsule names: the first that answers, else the first. */
-    static HomeModel.HostCard shownHost(HomeModel model) {
-        HomeModel.HostCard shown = null;
-        for (HomeModel.HostCard card : model.hosts) {
+    static HostCard shownHost(HomeModel model) {
+        HostCard shown = null;
+        for (HostCard card : model.hosts) {
             if (shown == null || (card.online && !shown.online)) shown = card;
         }
         return shown;
@@ -75,8 +75,8 @@ final class HostCapsule {
 
     /** Names the PC of {@code model}; hidden while there is none. */
     void show(HomeModel model) {
-        HomeModel.HostCard shown = shownHost(model);
-        final HomeModel.HostCard only = model.hosts.size() == 1 ? shown : null;
+        HostCard shown = shownHost(model);
+        final HostCard only = model.hosts.size() == 1 ? shown : null;
         HomeChrome.showHost(capsule, shown, v -> {
             if (only != null) showOptions(only);
             else showSheet();
@@ -90,15 +90,15 @@ final class HostCapsule {
         if (sheet.isOpen()) return;
         HomeModel model = screen.model();
         List<HostSheet.Row> rows = new ArrayList<>();
-        HomeModel.HostCard current = shownHost(model);
-        for (HomeModel.HostCard card : model.hosts) {
+        HostCard current = shownHost(model);
+        for (HostCard card : model.hosts) {
             rows.add(HostSheet.rowOf(activity, card, screen.host(card.uuid), runningGameOf(model, card.uuid), card == current));
         }
         sheet.show(rows, this::showOptions);
     }
 
     /** The PC's options, the same list as on the PCs page (only for PCs this device is paired with). */
-    void showOptions(HomeModel.HostCard card) {
+    void showOptions(HostCard card) {
         ComputerDetails details = screen.host(card.uuid);
         if (menu != null || details == null) return;
         String game = runningGameOf(screen.model(), card.uuid);
@@ -125,8 +125,8 @@ final class HostCapsule {
 
     /** The title of the game running on the PC, from what the screen shows; null when it does not say. */
     static String runningGameOf(HomeModel model, String hostUuid) {
-        for (HomeModel.GameCard card : model.continuePlaying) {
-            if (card.hostUuid.equals(hostUuid) && card.badge == HomeModel.Badge.RUNNING) return card.title;
+        for (GameCard card : model.continuePlaying) {
+            if (card.hostUuid.equals(hostUuid) && card.badge == GameCard.Badge.RUNNING) return card.title;
         }
         return null;
     }

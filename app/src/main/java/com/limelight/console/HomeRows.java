@@ -20,14 +20,14 @@ final class HomeRows {
     private HomeRows() {
     }
 
-    static List<HomeModel.Row> libraryRows(ConsoleSnapshot snapshot, Set<String> starred,
-                                           List<HomeModel.GameCard> allGames, Set<String> launchDenied,
+    static List<LibraryRow> libraryRows(ConsoleSnapshot snapshot, Set<String> starred,
+                                           List<GameCard> allGames, Set<String> launchDenied,
                                            String only) {
-        Map<String, List<HomeModel.GameCard>> byStore = new LinkedHashMap<>();
+        Map<String, List<GameCard>> byStore = new LinkedHashMap<>();
         Map<String, String> storeNames = new HashMap<>();
-        List<HomeModel.GameCard> other = new ArrayList<>();
-        List<HomeModel.GameCard> unadded = new ArrayList<>();
-        List<HomeModel.GameCard> played = new ArrayList<>();
+        List<GameCard> other = new ArrayList<>();
+        List<GameCard> unadded = new ArrayList<>();
+        List<GameCard> played = new ArrayList<>();
         for (ConsoleSnapshot.Title title : snapshot.titles) {
             ConsoleSnapshot.Source installed = null;
             ConsoleSnapshot.Source missing = null;
@@ -64,7 +64,7 @@ final class HomeRows {
             }
             if (!away.isEmpty()) {
                 ConsoleSnapshot.Source first = away.get(0);
-                allGames.add(new HomeModel.GameCard(HomeModel.HIDDEN_KEY + title.key, title.title, first.hostUuid,
+                allGames.add(new GameCard(LibraryFilter.HIDDEN_KEY + title.key, title.title, first.hostUuid,
                         first.hostName, first.appId, badgeOf(snapshot, first), first, away.size(),
                         starred.contains(first.hostUuid + ":" + first.appId), false, awayHosts,
                         lastPlayed(title, only), away));
@@ -72,8 +72,8 @@ final class HomeRows {
             ConsoleSnapshot.Source best = installed != null ? installed : missing;
             if (best == null) {
                 if (found != null) {
-                    HomeModel.GameCard card = new HomeModel.GameCard("unadded:" + title.key, title.title,
-                            found.hostUuid, found.hostName, found.appId, HomeModel.Badge.NONE, found, 1, false,
+                    GameCard card = new GameCard("unadded:" + title.key, title.title,
+                            found.hostUuid, found.hostName, found.appId, GameCard.Badge.NONE, found, 1, false,
                             addable);
                     unadded.add(card);
                     allGames.add(card);
@@ -81,7 +81,7 @@ final class HomeRows {
                 continue;
             }
             boolean star = starred.contains(best.hostUuid + ":" + best.appId);
-            HomeModel.GameCard card = new HomeModel.GameCard("game:" + title.key, title.title, best.hostUuid,
+            GameCard card = new GameCard("game:" + title.key, title.title, best.hostUuid,
                     best.hostName, best.appId, badgeOf(snapshot, best), best, hosts, star, false, listing,
                     lineLastPlayed(snapshot, title, only), copies);
             allGames.add(card);
@@ -95,11 +95,11 @@ final class HomeRows {
             }
             Long last = lastPlayed(title, only);
             if (last != null && last > 0) {
-                played.add(new HomeModel.GameCard("recent:" + title.key, title.title, best.hostUuid, best.hostName,
+                played.add(new GameCard("recent:" + title.key, title.title, best.hostUuid, best.hostName,
                         best.appId, card.badge, best, hosts, star, false, listing, last, copies));
             }
         }
-        List<HomeModel.Row> rows = new ArrayList<>();
+        List<LibraryRow> rows = new ArrayList<>();
         if (!played.isEmpty()) {
             Map<String, Long> at = new HashMap<>();
             for (ConsoleSnapshot.Title title : snapshot.titles) {
@@ -107,9 +107,9 @@ final class HomeRows {
                 if (last != null && last > 0) at.put("recent:" + title.key, last);
             }
             Collections.sort(played, (a, b) -> Long.compare(at.get(b.key), at.get(a.key)));
-            if (played.size() > HomeModel.ROW_CAP) played = new ArrayList<>(played.subList(0, HomeModel.ROW_CAP));
-            rows.add(new HomeModel.Row("shelf:recent", HomeModel.RowKind.RECENT, null, null, played,
-                    HomeModel.FILTER_ALL, false));
+            if (played.size() > LibraryRow.CAP) played = new ArrayList<>(played.subList(0, LibraryRow.CAP));
+            rows.add(new LibraryRow("shelf:recent", LibraryRow.Kind.RECENT, null, null, played,
+                    LibraryFilter.ALL, false));
         }
         List<String> stores = new ArrayList<>(byStore.keySet());
         Collections.sort(stores, (a, b) -> {
@@ -117,18 +117,18 @@ final class HomeRows {
             return bySize != 0 ? bySize : a.compareTo(b);
         });
         for (String store : stores) {
-            rows.add(new HomeModel.Row("shelf:store:" + store, HomeModel.RowKind.STORE, store,
+            rows.add(new LibraryRow("shelf:store:" + store, LibraryRow.Kind.STORE, store,
                     Stores.name(store, storeNames.get(store)), installedFirst(byStore.get(store)),
-                    HomeModel.STORE_FILTER + store, true));
+                    LibraryFilter.STORE_FILTER + store, true));
         }
         if (!other.isEmpty()) {
             boolean plain = stores.isEmpty();
-            rows.add(new HomeModel.Row(plain ? HomeModel.LIBRARY_ROW : "shelf:other", HomeModel.RowKind.OTHER, null,
-                    null, installedFirst(other), plain ? HomeModel.FILTER_ALL : HomeModel.FILTER_OTHER, true));
+            rows.add(new LibraryRow(plain ? LibraryRow.LIBRARY : "shelf:other", LibraryRow.Kind.OTHER, null,
+                    null, installedFirst(other), plain ? LibraryFilter.ALL : LibraryFilter.OTHER, true));
         }
         if (!unadded.isEmpty()) {
-            rows.add(new HomeModel.Row("shelf:unadded", HomeModel.RowKind.UNADDED, null, null,
-                    installedFirst(unadded), HomeModel.FILTER_UNADDED, true));
+            rows.add(new LibraryRow("shelf:unadded", LibraryRow.Kind.UNADDED, null, null,
+                    installedFirst(unadded), LibraryFilter.UNADDED, true));
         }
         return rows;
     }
@@ -161,19 +161,19 @@ final class HomeRows {
         return newest;
     }
 
-    static List<HomeModel.GameCard> installedFirst(List<HomeModel.GameCard> cards) {
-        List<HomeModel.GameCard> sorted = new ArrayList<>(cards);
+    static List<GameCard> installedFirst(List<GameCard> cards) {
+        List<GameCard> sorted = new ArrayList<>(cards);
         Collections.sort(sorted, (a, b) -> Boolean.compare(a.notInstalled(), b.notInstalled()));
         return sorted;
     }
 
     /** {@code kinds} are the collections of the games not added, each a chip right after Not added. */
-    static List<HomeModel.Filter> filtersOf(List<HomeModel.GameCard> allGames, List<CollectionGroups.Group> groups,
+    static List<LibraryFilter> filtersOf(List<GameCard> allGames, List<CollectionGroups.Group> groups,
                                             List<CollectionGroups.Group> kinds) {
         int added = 0, installed = 0, other = 0, unadded = 0, hidden = 0;
         Map<String, Integer> stores = new LinkedHashMap<>();
         Map<String, String> names = new HashMap<>();
-        for (HomeModel.GameCard card : allGames) {
+        for (GameCard card : allGames) {
             if (card.hidden()) { hidden++; continue; }
             if (card.notAdded()) { unadded++; continue; }
             added++;
@@ -187,51 +187,51 @@ final class HomeRows {
                 if (!names.containsKey(store)) names.put(store, card.storeName());
             }
         }
-        List<HomeModel.Filter> filters = new ArrayList<>();
+        List<LibraryFilter> filters = new ArrayList<>();
         if (added == 0 && unadded == 0 && hidden == 0) return filters;
-        filters.add(new HomeModel.Filter(HomeModel.FILTER_ALL, null, added));
-        if (installed < added) filters.add(new HomeModel.Filter(HomeModel.FILTER_INSTALLED, null, installed));
-        if (installed < added && installed > 0) filters.add(new HomeModel.Filter(HomeModel.FILTER_NOT_INSTALLED, null, added - installed));
-        if (other > 0 && !stores.isEmpty()) filters.add(new HomeModel.Filter(HomeModel.FILTER_GAMES, null, added - other));
+        filters.add(new LibraryFilter(LibraryFilter.ALL, null, added));
+        if (installed < added) filters.add(new LibraryFilter(LibraryFilter.INSTALLED, null, installed));
+        if (installed < added && installed > 0) filters.add(new LibraryFilter(LibraryFilter.NOT_INSTALLED, null, added - installed));
+        if (other > 0 && !stores.isEmpty()) filters.add(new LibraryFilter(LibraryFilter.GAMES, null, added - other));
         List<String> order = new ArrayList<>(stores.keySet());
         Collections.sort(order, (a, b) -> {
             int bySize = Integer.compare(stores.get(b), stores.get(a));
             return bySize != 0 ? bySize : a.compareTo(b);
         });
         for (String store : order) {
-            filters.add(new HomeModel.Filter(HomeModel.STORE_FILTER + store, names.get(store), stores.get(store)));
+            filters.add(new LibraryFilter(LibraryFilter.STORE_FILTER + store, names.get(store), stores.get(store)));
         }
-        if (other > 0 && !stores.isEmpty()) filters.add(new HomeModel.Filter(HomeModel.FILTER_OTHER, null, other));
+        if (other > 0 && !stores.isEmpty()) filters.add(new LibraryFilter(LibraryFilter.OTHER, null, other));
         for (CollectionGroups.Group group : groups) {
             filters.add(group.name == null
-                    ? new HomeModel.Filter(HomeModel.FILTER_NO_COLLECTION, null, group.games.length)
-                    : new HomeModel.Filter(HomeModel.COLLECTION_FILTER + group.name, group.name, group.games.length));
+                    ? new LibraryFilter(LibraryFilter.NO_COLLECTION, null, group.games.length)
+                    : new LibraryFilter(LibraryFilter.COLLECTION_FILTER + group.name, group.name, group.games.length));
         }
-        if (unadded > 0) filters.add(new HomeModel.Filter(HomeModel.FILTER_UNADDED, null, unadded));
+        if (unadded > 0) filters.add(new LibraryFilter(LibraryFilter.UNADDED, null, unadded));
         for (CollectionGroups.Group kind : kinds) {
-            filters.add(new HomeModel.Filter(HomeModel.UNADDED_COLLECTION_FILTER + kind.name, kind.name, kind.games.length));
+            filters.add(new LibraryFilter(LibraryFilter.UNADDED_COLLECTION_FILTER + kind.name, kind.name, kind.games.length));
         }
-        if (hidden > 0) filters.add(new HomeModel.Filter(HomeModel.FILTER_HIDDEN, null, hidden));
+        if (hidden > 0) filters.add(new LibraryFilter(LibraryFilter.HIDDEN, null, hidden));
         return filters;
     }
 
-    static HomeModel.Badge badgeOf(ConsoleSnapshot snapshot, ConsoleSnapshot.Source source) {
+    static GameCard.Badge badgeOf(ConsoleSnapshot snapshot, ConsoleSnapshot.Source source) {
         ConsoleSnapshot.Host host = snapshot.host(source.hostUuid);
         NativeSession session = host == null ? null : host.session;
         if (session != null && session.isActive() && session.app.appId == source.appId) {
-            return session.state == NativeSession.State.SUSPENDED ? HomeModel.Badge.SUSPENDED : HomeModel.Badge.RUNNING;
+            return session.state == NativeSession.State.SUSPENDED ? GameCard.Badge.SUSPENDED : GameCard.Badge.RUNNING;
         }
-        return source.running ? HomeModel.Badge.RUNNING : HomeModel.Badge.NONE;
+        return source.running ? GameCard.Badge.RUNNING : GameCard.Badge.NONE;
     }
 
-    static HomeModel.Badge badgeOf(ConsoleSnapshot snapshot, List<ConsoleSnapshot.Source> copies) {
-        HomeModel.Badge best = HomeModel.Badge.NONE;
+    static GameCard.Badge badgeOf(ConsoleSnapshot snapshot, List<ConsoleSnapshot.Source> copies) {
+        GameCard.Badge best = GameCard.Badge.NONE;
         for (ConsoleSnapshot.Source copy : copies) {
-            HomeModel.Badge badge = badgeOf(snapshot, copy);
-            if (badge == HomeModel.Badge.RUNNING) {
+            GameCard.Badge badge = badgeOf(snapshot, copy);
+            if (badge == GameCard.Badge.RUNNING) {
                 return badge;
             }
-            if (badge == HomeModel.Badge.SUSPENDED) {
+            if (badge == GameCard.Badge.SUSPENDED) {
                 best = badge;
             }
         }

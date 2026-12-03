@@ -69,9 +69,9 @@ public class HomeModelTest {
                 "{\"install_id\":\"l-alan\",\"app_id\":6,\"title\":\"Alan Wake\"}", "[]")));
     }
 
-    private static List<String> titles(List<HomeModel.GameCard> cards) {
+    private static List<String> titles(List<GameCard> cards) {
         List<String> titles = new ArrayList<>();
-        for (HomeModel.GameCard card : cards) {
+        for (GameCard card : cards) {
             titles.add(card.title);
         }
         return titles;
@@ -86,9 +86,9 @@ public class HomeModelTest {
         List<ComputerDetails> hosts = Arrays.asList(nativeHost("tower", "Tower", true), nativeHost("laptop", "Laptop", true));
         HomeModel model = HomeModel.of(rig.repository.refresh(hosts), online("tower", "laptop"));
         assertEquals(Arrays.asList("Alan Wake", "Portal"), titles(model.continuePlaying));
-        assertEquals(HomeModel.Badge.RUNNING, model.continuePlaying.get(0).badge);
+        assertEquals(GameCard.Badge.RUNNING, model.continuePlaying.get(0).badge);
         assertEquals("Laptop", model.continuePlaying.get(0).hostName);
-        assertEquals(HomeModel.Badge.SUSPENDED, model.continuePlaying.get(1).badge);
+        assertEquals(GameCard.Badge.SUSPENDED, model.continuePlaying.get(1).badge);
     }
 
     @Test
@@ -97,8 +97,8 @@ public class HomeModelTest {
         laptop();
         List<ComputerDetails> hosts = Arrays.asList(nativeHost("tower", "Tower", true), nativeHost("laptop", "Laptop", true));
         HomeModel model = HomeModel.of(rig.repository.refresh(hosts), online("tower", "laptop"));
-        HomeModel.GameCard portal = null;
-        for (HomeModel.GameCard card : model.library) {
+        GameCard portal = null;
+        for (GameCard card : model.library) {
             if (card.title.equalsIgnoreCase("portal")) {
                 portal = card;
             }
@@ -106,9 +106,9 @@ public class HomeModelTest {
         assertNotNull(portal);
         assertEquals(2, portal.hostCount);
         assertEquals(3, model.library.size());
-        for (HomeModel.GameCard card : model.library) {
+        for (GameCard card : model.library) {
             if (card.title.equals("Alan Wake")) {
-                assertEquals(HomeModel.Badge.RUNNING, card.badge);
+                assertEquals(GameCard.Badge.RUNNING, card.badge);
                 assertEquals(1, card.hostCount);
             }
         }
@@ -131,7 +131,7 @@ public class HomeModelTest {
         assertTrue(model.favourites.get(0).favourite);
         assertFalse(model.favourites.get(0).key.equals(model.favourites.get(1).key));
         // The merged library card is starred for the host it opens (the first one).
-        for (HomeModel.GameCard card : model.library) {
+        for (GameCard card : model.library) {
             assertEquals(card.title.equalsIgnoreCase("portal"), card.favourite);
         }
     }
@@ -187,14 +187,14 @@ public class HomeModelTest {
         ComputerDetails live = nativeHost("tower", "Tower", true);
         HomeModel fresh = HomeModel.of(rig.repository.refresh(Collections.singletonList(live)), online("tower"));
         assertEquals(1, fresh.hosts.size());
-        assertEquals(HomeModel.HostLine.GAMES, fresh.hosts.get(0).line);
+        assertEquals(HostCard.HostLine.GAMES, fresh.hosts.get(0).line);
         assertEquals(2, fresh.hosts.get(0).gameCount);
         assertTrue(fresh.hosts.get(0).online);
 
         // The host went away: the saved library is still listed, labelled as saved.
         ComputerDetails away = nativeHost("tower", "Tower", false);
         HomeModel saved = HomeModel.of(rig.repository.cached(Collections.singletonList(away)), online());
-        assertEquals(HomeModel.HostLine.SAVED_GAMES, saved.hosts.get(0).line);
+        assertEquals(HostCard.HostLine.SAVED_GAMES, saved.hosts.get(0).line);
         assertEquals(2, saved.hosts.get(0).gameCount);
         assertEquals(2, saved.library.size());
         assertFalse(saved.hosts.get(0).online);
@@ -204,10 +204,10 @@ public class HomeModelTest {
     public void aHostWithoutALibraryIsOnlineWithoutGamesOrOffline() {
         ComputerDetails fresh = nativeHost("new", "New PC", true);
         HomeModel online = HomeModel.of(rig.repository.cached(Collections.singletonList(fresh)), online("new"));
-        assertEquals(HomeModel.HostLine.NO_LIBRARY, online.hosts.get(0).line);
+        assertEquals(HostCard.HostLine.NO_LIBRARY, online.hosts.get(0).line);
         ComputerDetails off = nativeHost("new", "New PC", false);
         HomeModel offline = HomeModel.of(rig.repository.cached(Collections.singletonList(off)), online());
-        assertEquals(HomeModel.HostLine.OFFLINE, offline.hosts.get(0).line);
+        assertEquals(HostCard.HostLine.OFFLINE, offline.hosts.get(0).line);
     }
 
     @Test
@@ -215,10 +215,10 @@ public class HomeModelTest {
         rig.classicApps.put("old", Arrays.asList(new NvApp("Desktop", 1, false), new NvApp("Game", 2, false)));
         ComputerDetails old = classicHost("old", "Old PC");
         HomeModel model = HomeModel.of(rig.repository.cached(Collections.singletonList(old)), online("old"));
-        assertEquals(HomeModel.HostLine.GAMES, model.hosts.get(0).line);
+        assertEquals(HostCard.HostLine.GAMES, model.hosts.get(0).line);
         assertEquals(2, model.hosts.get(0).gameCount);
         HomeModel away = HomeModel.of(rig.repository.cached(Collections.singletonList(old)), online());
-        assertEquals(HomeModel.HostLine.OFFLINE, away.hosts.get(0).line);
+        assertEquals(HostCard.HostLine.OFFLINE, away.hosts.get(0).line);
     }
 
     @Test
@@ -227,8 +227,8 @@ public class HomeModelTest {
         assertTrue(HomeModel.empty().isEmpty());
     }
 
-    private HomeModel.GameCard card(HomeModel model, String title) {
-        for (HomeModel.GameCard card : model.library) {
+    private GameCard card(HomeModel model, String title) {
+        for (GameCard card : model.library) {
             if (card.title.equalsIgnoreCase(title)) {
                 return card;
             }
@@ -253,20 +253,20 @@ public class HomeModelTest {
         assertEquals(Collections.singletonList("Portal"), titles(model.favourites));
         assertTrue("The other PC's running game is not Home's", model.continuePlaying.isEmpty());
         List<String> library = new ArrayList<>();
-        for (HomeModel.GameCard card : model.library) {
+        for (GameCard card : model.library) {
             library.add(card.title.toLowerCase(java.util.Locale.ROOT));
         }
         Collections.sort(library);
         assertEquals(Arrays.asList("portal", "zelda"), library);
-        HomeModel.GameCard portal = card(model, "Portal");
+        GameCard portal = card(model, "Portal");
         assertEquals("Tower", portal.hostName);
         assertEquals(1, portal.hostCount);
         assertEquals(Collections.singletonList("tower"), portal.hostUuids);
-        for (HomeModel.GameCard card : model.allGames) {
+        for (GameCard card : model.allGames) {
             assertEquals("tower", card.hostUuid);
         }
-        for (HomeModel.Row row : model.rows) {
-            for (HomeModel.GameCard card : row.cards) {
+        for (LibraryRow row : model.rows) {
+            for (GameCard card : row.cards) {
                 assertEquals("tower", card.hostUuid);
             }
         }
@@ -281,7 +281,7 @@ public class HomeModelTest {
                 Collections.emptySet(), "laptop");
         assertEquals("laptop", model.hostFilter);
         assertEquals(Collections.singletonList("Alan Wake"), titles(model.continuePlaying));
-        assertEquals(HomeModel.Badge.RUNNING, model.continuePlaying.get(0).badge);
+        assertEquals(GameCard.Badge.RUNNING, model.continuePlaying.get(0).badge);
         assertEquals(1, model.hosts.size());
         assertEquals("laptop", model.hosts.get(0).uuid);
     }
@@ -317,8 +317,8 @@ public class HomeModelTest {
         List<ComputerDetails> hosts = Arrays.asList(nativeHost("tower", "Tower", true), nativeHost("laptop", "Laptop", true));
         HomeModel model = HomeModel.of(rig.repository.refresh(hosts), online("tower", "laptop"));
         int portals = 0;
-        for (HomeModel.Row row : model.rows) {
-            for (HomeModel.GameCard card : row.cards) {
+        for (LibraryRow row : model.rows) {
+            for (GameCard card : row.cards) {
                 if (!card.title.equals("Portal")) continue;
                 portals++;
                 assertEquals(card.key, Arrays.asList("tower", "laptop"), card.hostUuids);
@@ -328,7 +328,7 @@ public class HomeModelTest {
         String recent = "recent:" + card(model, "Portal").key.substring("game:".length());
         assertEquals(card(model, "Portal").key, HostChoice.libraryKeyOf(recent));
         assertNull("a Continue playing card is one PC's", HostChoice.libraryKeyOf("continue:tower:11"));
-        for (HomeModel.GameCard card : model.allGames) {
+        for (GameCard card : model.allGames) {
             if (card.title.equals("Zelda")) assertEquals(Collections.singletonList("tower"), card.hostUuids);
         }
     }
@@ -405,9 +405,9 @@ public class HomeModelTest {
         laptop();
         List<ComputerDetails> hosts = Arrays.asList(nativeHost("tower", "Tower", true), nativeHost("laptop", "Laptop", true));
         ConsoleSnapshot snapshot = rig.repository.refresh(hosts);
-        HomeModel.GameCard portal = card(HomeModel.of(snapshot, online("tower", "laptop")), "Portal");
-        HomeModel.GameCard inRow = portal.keyed("shelf:collection:vr:" + portal.key);
-        HomeModel.GameCard twice = inRow.keyed("other:" + inRow.key);
+        GameCard portal = card(HomeModel.of(snapshot, online("tower", "laptop")), "Portal");
+        GameCard inRow = portal.keyed("shelf:collection:vr:" + portal.key);
+        GameCard twice = inRow.keyed("other:" + inRow.key);
         assertEquals(portal.key, twice.libraryKey);
         assertEquals(2, HostChoice.of(snapshot, twice.libraryKey, online("tower", "laptop")).size());
 

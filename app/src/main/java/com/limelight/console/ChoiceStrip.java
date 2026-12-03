@@ -18,8 +18,9 @@ import com.limelight.R;
 /**
  * All the choices of one View setting as a strip of pills, each an icon and its word, the chosen one filled in the
  * accent colour. Drawn in a TV row so every option shows at a glance while D-pad left and right move the choice; on the
- * focused row an arrow at each end says so. Choices that do not fit in one line go on to the next, every word shown,
- * and the row grows to {@link #height} for them.
+ * focused row an arrow at each end says so. A sheet gives all its strips one {@link #setGrid}, so the pills of every
+ * row stand in the same columns; without one, choices that do not fit in one line flow on to the next. The row grows to
+ * {@link #height} for its lines.
  */
 final class ChoiceStrip extends Drawable {
     private final Drawable[] icons;
@@ -39,6 +40,8 @@ final class ChoiceStrip extends Drawable {
     private final float iconGap;
     private final float pad;
     private final float outlineWidth;
+    private float[] grid;
+    private float above;
 
     /**
      * {@code textSize} in pixels; {@code focused} draws the arrows; {@code columns} above 0 starts a new line after that
@@ -63,14 +66,49 @@ final class ChoiceStrip extends Drawable {
         outline = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutlineVariant, 0);
         gap = 8 * density;
         iconGap = 6 * density;
-        pad = 12 * density;
+        pad = 10 * density;
         outlineWidth = density;
     }
 
-    /** How tall the choices stand when they flow in lines {@code width} wide, arrows' room included. */
+    /** Each pill's width with its word in bold, whichever is chosen, so columns do not move with the choice. */
+    float[] widths() {
+        float[] widths = new float[labels.length];
+        text.setFakeBoldText(true);
+        for (int i = 0; i < labels.length; i++) widths[i] = naturalWidth(i);
+        return widths;
+    }
+
+    /** Choices to a line: the grid's columns for a two-line setting, else all of them; never more than the grid has. */
+    int perLine() {
+        int line = columns > 0 ? columns : labels.length;
+        return grid == null ? line : Math.min(line, grid.length);
+    }
+
+    /** The column widths shared by every row of the sheet; null lets this strip's choices flow. */
+    void setGrid(float[] grid) {
+        this.grid = grid;
+        invalidateSelf();
+    }
+
+    /** Keeps {@code above} pixels at the top free for the row's name, which then stands over the choices. */
+    void setAbove(float above) {
+        this.above = above;
+        invalidateSelf();
+    }
+
+    /** The room the arrows take beside the choices, both ends together. */
+    float arrowsWidth() {
+        return 2 * arrowRoom();
+    }
+
+    float gap() {
+        return gap;
+    }
+
+    /** How tall the choices stand in lines {@code width} wide, arrows' room and the name's room above included. */
     float height(float width) {
         int lines = lineStarts(width - 2 * arrowRoom()).length;
-        return lines * pillHeight() + (lines - 1) * gap;
+        return above + lines * pillHeight() + (lines - 1) * gap;
     }
 
     @Override
@@ -81,31 +119,34 @@ final class ChoiceStrip extends Drawable {
         float pillHeight = pillHeight();
         // The arrows' room is kept on every row, so the strips stay in one column whichever row has the focus.
         float arrowRoom = arrowRoom();
-        float room = bounds.width() - 2 * arrowRoom;
-        int grid = gridColumns(room);
-        int[] starts = lineStarts(room);
-        float top = bounds.exactCenterY() - (starts.length * pillHeight + (starts.length - 1) * gap) / 2;
-        if (focused) {
-            drawArrow(canvas, bounds.left, iconSize, true);
-            drawArrow(canvas, bounds.right - iconSize, iconSize, false);
-        }
+        int[] starts = lineStarts(bounds.width() - 2 * arrowRoom);
+        float middle = (bounds.top + above + bounds.bottom) / 2f;
+        float top = middle - (starts.length * pillHeight + (starts.length - 1) * gap) / 2;
         Paint.FontMetrics metrics = text.getFontMetrics();
+        float widest = 0;
         for (int line = 0; line < starts.length; line++) {
             int end = line + 1 < starts.length ? starts[line + 1] : labels.length;
-            float x = rtl ? bounds.right - arrowRoom : bounds.left + arrowRoom;
+            float x = arrowRoom;
             float centre = top + line * (pillHeight + gap) + pillHeight / 2;
             for (int i = starts[line]; i < end; i++) {
-                // A grid's pills take their column's width, so the columns line up.
-                float w = grid > 0 ? columnWidth(i % grid) : chipWidth(i);
-                float left = rtl ? x - w : x;
-                drawChip(canvas, i, left, w, centre, pillHeight, iconSize, rtl, metrics);
-                x = rtl ? left - gap : left + w + gap;
+                float w = pillWidth(i);
+                float left = rtl ? bounds.right - x - w : bounds.left + x;
+                drawChip(canvas, i, left, w, centre, pillHeight, iconSize, metrics);
+                x += w + gap;
             }
+            widest = Math.max(widest, x - gap);
+        }
+        if (focused) {
+            float size = arrowSize();
+            float back = rtl ? bounds.right - size : bounds.left;
+            float on = rtl ? bounds.right - widest - iconGap - size : bounds.left + widest + iconGap;
+            drawArrow(canvas, back, middle, size, !rtl);
+            drawArrow(canvas, on, middle, size, rtl);
         }
     }
 
     private void drawChip(Canvas canvas, int i, float left, float w, float centre, float pillHeight, float iconSize,
-                          boolean rtl, Paint.FontMetrics metrics) {
+                          Paint.FontMetrics metrics) {
         box.set(left, centre - pillHeight / 2, left + w, centre + pillHeight / 2);
         if (i == chosen) {
             pill.setStyle(Paint.Style.FILL);
@@ -117,27 +158,27 @@ final class ChoiceStrip extends Drawable {
         }
         canvas.drawRoundRect(box, pillHeight / 2, pillHeight / 2, pill);
         int color = i == chosen ? onAccent : quiet;
-        float iconLeft = rtl ? box.right - pad - iconSize : box.left + pad;
+        text.setFakeBoldText(i == chosen);
+        float word = text.measureText(labels[i], 0, labels[i].length());
+        // Icon and word centred in the pill, which may be wider than they are in a shared column.
+        float iconLeft = box.centerX() - (iconSize + iconGap + word) / 2;
         int iconTop = Math.round(centre - iconSize / 2);
         icons[i].setTint(color);
         icons[i].setBounds(Math.round(iconLeft), iconTop, Math.round(iconLeft + iconSize), Math.round(iconTop + iconSize));
         icons[i].draw(canvas);
         text.setColor(color);
-        text.setFakeBoldText(i == chosen);
-        float word = text.measureText(labels[i], 0, labels[i].length());
-        float wordLeft = rtl ? iconLeft - iconGap - word : iconLeft + iconSize + iconGap;
+        float wordLeft = iconLeft + iconSize + iconGap;
         canvas.drawText(labels[i], 0, labels[i].length(), wordLeft, centre - (metrics.ascent + metrics.descent) / 2, text);
     }
 
-    /** The first choice of each line when the choices flow in lines {@code room} wide; a choice wider than that has its own. */
+    /** The first choice of each line: the grid's lines, or a flow {@code room} wide where a choice too wide has its own. */
     private int[] lineStarts(float room) {
-        int grid = gridColumns(room);
         int[] starts = new int[labels.length];
         int lines = 0;
         float x = room;
         for (int i = 0; i < labels.length; i++) {
-            float w = grid > 0 ? columnWidth(i % grid) : chipWidth(i);
-            if (lines == 0 || (grid > 0 ? i % grid == 0 : x + gap + w > room)) {
+            float w = pillWidth(i);
+            if (lines == 0 || (grid != null ? i % perLine() == 0 : x + gap + w > room)) {
                 starts[lines++] = i;
                 x = w;
             } else {
@@ -147,18 +188,14 @@ final class ChoiceStrip extends Drawable {
         return java.util.Arrays.copyOf(starts, lines);
     }
 
-    /** The grid's columns when they fit in {@code room}, else 0: the choices flow instead. */
-    private int gridColumns(float room) {
-        if (columns <= 0) return 0;
-        float total = gap * (columns - 1);
-        for (int column = 0; column < columns; column++) total += columnWidth(column);
-        return total <= room ? columns : 0;
+    private float pillWidth(int i) {
+        if (grid != null) return grid[i % perLine()];
+        text.setFakeBoldText(i == chosen);
+        return naturalWidth(i);
     }
 
-    private float columnWidth(int column) {
-        float widest = 0;
-        for (int i = column; i < labels.length; i += columns) widest = Math.max(widest, chipWidth(i));
-        return widest;
+    private float naturalWidth(int i) {
+        return pad * 2 + iconSize() + iconGap + text.measureText(labels[i], 0, labels[i].length());
     }
 
     private float iconSize() {
@@ -170,23 +207,22 @@ final class ChoiceStrip extends Drawable {
     }
 
     private float arrowRoom() {
-        return iconSize() + iconGap;
+        return arrowSize() + iconGap;
     }
 
-    /** A chevron {@code size} wide from {@code left}, pointing left when {@code back}, else right. */
-    private void drawArrow(Canvas canvas, float left, float size, boolean back) {
-        int top = Math.round(getBounds().exactCenterY() - size / 2);
+    private float arrowSize() {
+        return iconSize() * 0.8f;
+    }
+
+    /** A chevron {@code size} wide from {@code left}, centred on {@code middle}, pointing left when {@code back}. */
+    private void drawArrow(Canvas canvas, float left, float middle, float size, boolean back) {
+        int top = Math.round(middle - size / 2);
         arrow.setTint(quiet);
         arrow.setBounds(Math.round(left), top, Math.round(left + size), Math.round(top + size));
         canvas.save();
         if (back) canvas.scale(-1, 1, left + size / 2, top + size / 2);
         arrow.draw(canvas);
         canvas.restore();
-    }
-
-    private float chipWidth(int i) {
-        text.setFakeBoldText(i == chosen);
-        return pad * 2 + iconSize() + iconGap + text.measureText(labels[i], 0, labels[i].length());
     }
 
     @Override

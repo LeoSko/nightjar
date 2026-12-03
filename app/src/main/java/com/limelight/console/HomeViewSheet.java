@@ -3,6 +3,7 @@ package com.limelight.console;
 import android.app.Activity;
 import android.preference.PreferenceManager;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -134,18 +135,37 @@ public final class HomeViewSheet {
             float names = 0;
             for (ChoiceRow row : rows) names = Math.max(names, row.row.getPaint().measureText(row.row.getText().toString()));
             int nameStart = rows.get(0).row.getPaddingStart();
+            int width = rows.get(0).row.getWidth();
             int column = Math.round(Math.min(names, sheet.spacing() * 15));
             int start = nameStart + column + sheet.spacing() * 2;
-            for (ChoiceRow row : rows) {
-                row.row.setPaddingRelative(nameStart, row.row.getPaddingTop(), row.row.getWidth() - nameStart - column,
-                        row.row.getPaddingBottom());
+            int room = width - start - sheet.spacing() * 2;
+            List<ChoiceStrip> strips = new ArrayList<>();
+            for (ChoiceRow row : rows) strips.add(row.show(activity, start));
+            // Every row's pills in the same columns, each as wide as its widest pill in any row. When the longest row
+            // does not fit beside the names, each name stands over its pills, which then have the row's whole width.
+            float[] grid = sharedGrid(strips, room);
+            boolean stacked = grid == null || grid.length < mostChoices(strips);
+            if (stacked) {
+                start = nameStart;
+                room = width - start - sheet.spacing() * 2;
+                strips.clear();
+                for (ChoiceRow row : rows) strips.add(row.show(activity, start));
+                grid = sharedGrid(strips, room);
             }
-            // A row whose choices take more than one line grows to hold them, a spacing clear above and below.
-            int room = rows.get(0).row.getWidth() - start - sheet.spacing() * 2;
-            for (ChoiceRow row : rows) {
-                int tall = Math.round(row.show(activity, start, room)) + sheet.spacing() * 2;
-                row.row.setMinHeight(Math.max(row.height, tall));
-                row.row.setMinimumHeight(Math.max(row.height, tall));
+            // Stacked rows keep a tighter edge, three quarters of a spacing, so the sheet still fits a 1080p TV.
+            int edge = stacked ? sheet.spacing() * 3 / 4 : sheet.spacing();
+            for (int i = 0; i < rows.size(); i++) {
+                MenuRow row = rows.get(i).row;
+                row.setGravity(Gravity.START | (stacked ? Gravity.TOP : Gravity.CENTER_VERTICAL));
+                row.setPaddingRelative(nameStart, stacked ? edge : row.getPaddingTop(),
+                        stacked ? nameStart : width - nameStart - column, row.getPaddingBottom());
+                ChoiceStrip strip = strips.get(i);
+                strip.setGrid(grid);
+                strip.setAbove(stacked ? edge + row.getLineHeight() + sheet.spacing() / 2f : 0);
+                // A row whose choices take more than one line grows to hold them, an edge clear above and below.
+                int tall = Math.round(strip.height(room)) + (stacked ? edge : edge * 2);
+                row.setMinHeight(Math.max(rows.get(i).height, tall));
+                row.setMinimumHeight(Math.max(rows.get(i).height, tall));
             }
             sizeRow[0].setVisibility(current.get().layout == HomeView.Layout.LIST ? View.GONE : View.VISIBLE);
         };
@@ -180,6 +200,32 @@ public final class HomeViewSheet {
         order.post(refresh);
         sheet.setFirstAction(first);
         sheet.alignHeadingWith(first);
+    }
+
+    /**
+     * Column widths shared by every strip, each as wide as its widest pill in any row: as many columns as the longest
+     * row has, or fewer until they fit in {@code room}, the longer rows then wrapping into the same columns. Null when
+     * not even one column fits.
+     */
+    private static float[] sharedGrid(List<ChoiceStrip> strips, int room) {
+        for (int columns = mostChoices(strips); columns > 0; columns--) {
+            float[] grid = new float[columns];
+            for (ChoiceStrip strip : strips) {
+                int line = Math.min(strip.perLine(), columns);
+                float[] widths = strip.widths();
+                for (int i = 0; i < widths.length; i++) grid[i % line] = Math.max(grid[i % line], widths[i]);
+            }
+            float total = strips.get(0).arrowsWidth() + strips.get(0).gap() * (columns - 1);
+            for (float width : grid) total += width;
+            if (total <= room) return grid;
+        }
+        return null;
+    }
+
+    private static int mostChoices(List<ChoiceStrip> strips) {
+        int most = 0;
+        for (ChoiceStrip strip : strips) most = Math.max(most, strip.perLine());
+        return most;
     }
 
     private CharSequence[] labels(int[] ids) {
@@ -241,8 +287,8 @@ public final class HomeViewSheet {
             this.at = at;
         }
 
-        /** Draws the choices from {@code start}; answers how tall they stand in {@code room}. */
-        float show(Activity activity, int start, int room) {
+        /** Draws the choices from {@code start}; answers the strip, for the sheet's shared grid. */
+        ChoiceStrip show(Activity activity, int start) {
             CharSequence[] words = labels.get();
             int now = at.getAsInt();
             // The choices in TV's 16sp label size, under the 18sp names.
@@ -250,7 +296,7 @@ public final class HomeViewSheet {
             ChoiceStrip strip = new ChoiceStrip(activity, icons, words, now, size, row.hasFocus(), columns);
             row.setStrip(strip, start);
             row.setContentDescription(row.getText() + ", " + words[now]);
-            return strip.height(room);
+            return strip;
         }
     }
 

@@ -78,7 +78,7 @@ abstract class HomeHeroViews {
             // The host's time is in seconds.
             return PlayedWhen.of(context, card.lastPlayed * 1000L, now);
         }
-        return ShelfAdapter.CardHolder.whereOf(context, card);
+        return CardText.whereOf(context, card);
     }
 
     static HomeHeroViews phone(View root, RecyclerView cards, ShelfLayoutManager layout, ShelfAdapter adapter,
@@ -306,12 +306,12 @@ abstract class HomeHeroViews {
             if (loaders != null) {
                 loaders.bind(CoverLoaders.coverHost(host, card.source), CoverLoaders.appOf(card.title, card.appId, card.source), image, imageText);
             }
-            cover.setContentDescription(ShelfAdapter.CardHolder.describe(context, card, ShelfAdapter.CardHolder.whereOf(context, card),
-                    ShelfAdapter.CardHolder.stateOf(context, card)));
+            cover.setContentDescription(CardText.describe(context, card, CardText.whereOf(context, card),
+                    CardText.stateOf(context, card)));
             name(card, false);
             boolean away = OfflineLook.allAway(card.hostUuids, hosts);
-            CharSequence state = away ? context.getString(R.string.console_badge_asleep) : ShelfAdapter.CardHolder.stateOf(context, card);
-            if (state == null) state = ShelfAdapter.CardHolder.availabilityOf(context, card);
+            CharSequence state = away ? context.getString(R.string.console_badge_asleep) : CardText.stateOf(context, card);
+            if (state == null) state = CardText.availabilityOf(context, card);
             stateChip.setText(state);
             stateChip.setVisibility(state == null ? View.GONE : View.VISIBLE);
             stateChip.setCompoundDrawablesRelativeWithIntrinsicBounds(!away && card.badge == GameCard.Badge.RUNNING ? R.drawable.ic_live_dot : 0, 0, 0, 0);

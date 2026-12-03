@@ -177,9 +177,9 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
 
     /** The line over the title: a game's store · state · where, a PC's games, a row's name for its "All N" tile. */
     private String metaOf(ShelfAdapter.Item item) {
-        if (item.game != null) return ShelfAdapter.CardHolder.metaOf(context, item.game);
-        if (item.all != null) return String.valueOf(ShelfAdapter.CardHolder.rowTitle(context, item.all));
-        return ShelfAdapter.CardHolder.hostLine(context, item.host);
+        if (item.game != null) return CardText.metaOf(context, item.game);
+        if (item.all != null) return String.valueOf(CardText.rowTitle(context, item.all));
+        return CardText.hostLine(context, item.host);
     }
 
     private String titleOf(ShelfAdapter.Item item) {
@@ -224,7 +224,7 @@ final class HomeAmbience implements ShelfAdapter.FocusListener, Choreographer.Fr
         List<String> parts = new ArrayList<>(5);
         String store = card.storeName();
         if (store != null && !store.isEmpty()) parts.add(store);
-        CharSequence state = ShelfAdapter.CardHolder.stateOf(context, card);
+        CharSequence state = CardText.stateOf(context, card);
         if (state != null && state.length() > 0) parts.add(state.toString());
         if (genres != null && !genres.isEmpty()) {
             int count = Math.min(MAX_HEADER_GENRES, genres.size());

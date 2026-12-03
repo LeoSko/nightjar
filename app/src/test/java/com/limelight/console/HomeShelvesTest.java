@@ -154,7 +154,7 @@ public class HomeShelvesTest {
         assertEquals("the next shelf", 1, landed.row);
         // No other card of that shelf is closer across.
         int best = Integer.MAX_VALUE;
-        RecyclerView cards = ((ConsoleHomeAdapter.ShelfHolder) list.findViewHolderForAdapterPosition(1)).cards;
+        RecyclerView cards = ((ShelfHolder) list.findViewHolderForAdapterPosition(1)).cards;
         for (int i = 0; i < cards.getChildCount(); i++) {
             cards.getChildAt(i).getLocationInWindow(where);
             best = Math.min(best, Math.abs(where[0] + cards.getChildAt(i).getWidth() / 2 - centre));
@@ -167,8 +167,8 @@ public class HomeShelvesTest {
         assertSame(fifth, back);
     }
 
-    private ConsoleHomeAdapter.ShelfHolder holder(int row) {
-        return (ConsoleHomeAdapter.ShelfHolder) list.findViewHolderForAdapterPosition(row);
+    private ShelfHolder holder(int row) {
+        return (ShelfHolder) list.findViewHolderForAdapterPosition(row);
     }
 
     private int firstVisible(int row) {
@@ -176,7 +176,7 @@ public class HomeShelvesTest {
     }
 
     private int offsetOf(int row) {
-        ConsoleHomeAdapter.ShelfHolder shelf = holder(row);
+        ShelfHolder shelf = holder(row);
         return shelf.layout.findViewByPosition(firstVisible(row)).getLeft();
     }
 
@@ -189,7 +189,7 @@ public class HomeShelvesTest {
         int offset = offsetOf(1);
         assertTrue("the shelf is scrolled", first > 0);
         String focused = adapter.keyAt(adapter.focusedCard(list));
-        ConsoleHomeAdapter.ShelfHolder before = holder(1);
+        ShelfHolder before = holder(1);
 
         // The host feed polls: the same model comes in again, as it does when the game page is left with Back.
         for (int i = 0; i < 3; i++) {
@@ -306,7 +306,7 @@ public class HomeShelvesTest {
 
     @Test
     public void aShelfIsNamedForTheListOfItsCards() {
-        ConsoleHomeAdapter.ShelfHolder shelf = holder(0);
+        ShelfHolder shelf = holder(0);
         assertEquals(shelf.title.getText().toString(), shelf.cards.getContentDescription().toString());
         assertEquals(shelf.cards.getId(), shelf.title.getLabelFor());
     }
@@ -344,7 +344,7 @@ public class HomeShelvesTest {
 
     @Test
     public void aFocusedCardIsFullyInViewAndTheNextOnePeeksIn() {
-        RecyclerView cards = ((ConsoleHomeAdapter.ShelfHolder) list.findViewHolderForAdapterPosition(0)).cards;
+        RecyclerView cards = ((ShelfHolder) list.findViewHolderForAdapterPosition(0)).cards;
         View view = card(0, 5);
         assertTrue(view.requestFocus());
         layout();
@@ -370,7 +370,7 @@ public class HomeShelvesTest {
 
     @Test
     public void aShelfScrollsAtOnceWhenMotionIsReduced() {
-        RecyclerView cards = ((ConsoleHomeAdapter.ShelfHolder) list.findViewHolderForAdapterPosition(0)).cards;
+        RecyclerView cards = ((ShelfHolder) list.findViewHolderForAdapterPosition(0)).cards;
         assertEquals(0, cards.computeHorizontalScrollOffset());
         View view = adapter.cardView(list, new ConsoleHomeAdapter.Cursor(0, 6));
         assertNotNull("laid out past the edge", view);
@@ -382,7 +382,7 @@ public class HomeShelvesTest {
     @Test
     public void aShelfScrollsOverTheDurationOfTheEasingWhenMotionIsFull() {
         PreferenceManager.getDefaultSharedPreferences(activity).edit().putString(Motion.REDUCE_MOTION, Motion.FULL).commit();
-        RecyclerView cards = ((ConsoleHomeAdapter.ShelfHolder) list.findViewHolderForAdapterPosition(0)).cards;
+        RecyclerView cards = ((ShelfHolder) list.findViewHolderForAdapterPosition(0)).cards;
         View view = adapter.cardView(list, new ConsoleHomeAdapter.Cursor(0, 6));
         assertNotNull("laid out past the edge", view);
         assertEquals(0, cards.computeHorizontalScrollOffset());

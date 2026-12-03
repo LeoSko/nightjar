@@ -92,21 +92,21 @@ public class LibraryCardsTest {
         return adapter;
     }
 
-    private ShelfAdapter.CardHolder card(ConsoleHomeAdapter adapter, String row, int card) {
-        ConsoleHomeAdapter.ShelfHolder shelf = shelf(adapter, row);
+    private ShelfCardHolder card(ConsoleHomeAdapter adapter, String row, int card) {
+        ShelfHolder shelf = shelf(adapter, row);
         FrameLayout parent = new FrameLayout(context);
-        ShelfAdapter.CardHolder holder = shelf.adapter.onCreateViewHolder(parent, shelf.adapter.getItemViewType(card));
+        ShelfCardHolder holder = shelf.adapter.onCreateViewHolder(parent, shelf.adapter.getItemViewType(card));
         shelf.adapter.onBindViewHolder(holder, card);
         return holder;
     }
 
-    private ConsoleHomeAdapter.ShelfHolder shelf(ConsoleHomeAdapter adapter, String row) {
+    private ShelfHolder shelf(ConsoleHomeAdapter adapter, String row) {
         int at = -1;
         for (int i = 0; i < adapter.rowCount(); i++) {
             if (row.equals(adapter.rowKey(i))) at = i;
         }
         assertTrue(row + " is a shelf", at >= 0);
-        ConsoleHomeAdapter.ShelfHolder shelf = adapter.onCreateViewHolder(new FrameLayout(context), 0);
+        ShelfHolder shelf = adapter.onCreateViewHolder(new FrameLayout(context), 0);
         adapter.onBindViewHolder(shelf, at);
         return shelf;
     }
@@ -122,8 +122,8 @@ public class LibraryCardsTest {
     public void aGameNotInstalledIsGreyFromTheBindAndSaysSoInItsChip() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", false, null), game(2, "Doom", "steam", true, null));
         ConsoleHomeAdapter adapter = adapter(model());
-        ShelfAdapter.CardHolder doom = card(adapter, "shelf:store:steam", 0);
-        ShelfAdapter.CardHolder portal = card(adapter, "shelf:store:steam", 1);
+        ShelfCardHolder doom = card(adapter, "shelf:store:steam", 0);
+        ShelfCardHolder portal = card(adapter, "shelf:store:steam", 1);
         assertNull("an installed poster keeps its colours", doom.image.getColorFilter());
         assertNotNull("a poster not installed is grey", portal.image.getColorFilter());
         assertEquals(View.VISIBLE, portal.store.getVisibility());
@@ -136,8 +136,8 @@ public class LibraryCardsTest {
         assertTrue(description, description.contains(context.getString(R.string.console_chip_not_installed)));
         assertTrue(description, description.contains(context.getString(R.string.console_card_on_host, "Tower")));
         // The same holder, recycled for an installed game, loses the grey.
-        ConsoleHomeAdapter.ShelfHolder shelf = shelf(adapter, "shelf:store:steam");
-        ShelfAdapter.CardHolder reused = shelf.adapter.onCreateViewHolder(new FrameLayout(context),
+        ShelfHolder shelf = shelf(adapter, "shelf:store:steam");
+        ShelfCardHolder reused = shelf.adapter.onCreateViewHolder(new FrameLayout(context),
                 shelf.adapter.getItemViewType(1));
         shelf.adapter.onBindViewHolder(reused, 1);
         assertNotNull(reused.image.getColorFilter());
@@ -155,7 +155,7 @@ public class LibraryCardsTest {
                 game(2, "Desktop", null, true, null), game(3, "Doom", "steam", true, null));
         HomeModel model = model();
         ConsoleHomeAdapter adapter = adapter(model);
-        for (ShelfAdapter.CardHolder poster : new ShelfAdapter.CardHolder[] {card(adapter, "shelf:store:itch", 0), card(adapter, "shelf:store:steam", 0)}) {
+        for (ShelfCardHolder poster : new ShelfCardHolder[] {card(adapter, "shelf:store:itch", 0), card(adapter, "shelf:store:steam", 0)}) {
             assertEquals("no words and no glyph on the art", 0, visibleChips(poster.frame));
         }
         assertEquals("itch.io", HomeAmbience.factsOf(context, named(model, "Tetris")));
@@ -220,7 +220,7 @@ public class LibraryCardsTest {
         tower(Collections.emptyList(), NativeApiFixtures.game("t-1", 1, "Portal", "steam:1", true));
         rig.repository.setFavourite("tower", "Tower", "t-1", 1, "Portal", true);
         ConsoleHomeAdapter adapter = adapter(model());
-        ShelfAdapter.CardHolder portal = card(adapter, "shelf:store:steam", 0);
+        ShelfCardHolder portal = card(adapter, "shelf:store:steam", 0);
         assertEquals(View.VISIBLE, portal.badge.getVisibility());
         assertEquals(context.getString(R.string.console_badge_running), portal.badge.getText().toString());
         assertNotNull("Running has the green dot", portal.badge.getCompoundDrawablesRelative()[0]);
@@ -234,7 +234,7 @@ public class LibraryCardsTest {
         tower(Collections.emptyList(), list);
         ConsoleHomeAdapter adapter = adapter(model());
         assertEquals("twenty posters and the tile", LibraryRow.CAP + 1, count(adapter, "shelf:store:steam"));
-        ShelfAdapter.CardHolder tile = card(adapter, "shelf:store:steam", LibraryRow.CAP);
+        ShelfCardHolder tile = card(adapter, "shelf:store:steam", LibraryRow.CAP);
         assertTrue(tile.tile);
         assertEquals("23", tile.allCount.getText().toString());
         assertEquals("Steam", tile.allName.getText().toString());
@@ -257,7 +257,7 @@ public class LibraryCardsTest {
     public void aGameNotAddedSaysWhatAddingTakes() throws Exception {
         tower(Collections.singletonList("library.unadded"), game(1, "Portal", "steam", true, null), found("Hades", "epic"));
         HomeModel model = model();
-        ShelfAdapter.CardHolder hades = card(adapter(model), "shelf:unadded", 0);
+        ShelfCardHolder hades = card(adapter(model), "shelf:unadded", 0);
         assertFalse(model.row("shelf:unadded").cards.get(0).addable);
         assertEquals(context.getString(R.string.console_add_on_pc), hades.store.getText().toString());
         assertEquals("Hades", hades.imageText.getText().toString());
@@ -366,7 +366,7 @@ public class LibraryCardsTest {
         ShelfAdapter adapter = new ShelfAdapter(env);
         adapter.setItems("all-games", Collections.singletonList(new ShelfAdapter.Item(portal.key, portal, null)));
         FrameLayout parent = new FrameLayout(context);
-        ShelfAdapter.CardHolder holder = adapter.onCreateViewHolder(parent, adapter.getItemViewType(0));
+        ShelfCardHolder holder = adapter.onCreateViewHolder(parent, adapter.getItemViewType(0));
         adapter.onBindViewHolder(holder, 0);
         assertEquals(250, holder.itemView.getLayoutParams().width);
         int inset = context.getResources().getDimensionPixelSize(R.dimen.cover_inset);
@@ -437,7 +437,7 @@ public class LibraryCardsTest {
     @Test
     public void theStarAndTheDotSitAtTheFootsEndAndNotInstalledAtItsStart() throws Exception {
         tower(Collections.emptyList(), game(1, "Portal", "steam", false, null));
-        ShelfAdapter.CardHolder portal = card(adapter(model()), "shelf:store:steam", 0);
+        ShelfCardHolder portal = card(adapter(model()), "shelf:store:steam", 0);
         // A cover's own title art is mostly at its top: nothing sits over it.
         View marks = (View) portal.star.getParent();
         assertEquals(R.id.console_marks, marks.getId());

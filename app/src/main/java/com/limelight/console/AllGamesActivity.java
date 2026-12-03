@@ -606,7 +606,7 @@ public class AllGamesActivity extends NightjarActivity implements HostFeed.Liste
 
     /** The line over the grid: the focused game's store, state and host, and its title. */
     private void showFocused(GameCard card) {
-        focusMeta.setText(card == null ? "" : ShelfAdapter.CardHolder.metaOf(this, card));
+        focusMeta.setText(card == null ? "" : CardText.metaOf(this, card));
         focusTitle.setText(card == null ? "" : card.title);
     }
 

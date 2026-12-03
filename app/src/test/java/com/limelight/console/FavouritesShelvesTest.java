@@ -63,11 +63,11 @@ public class FavouritesShelvesTest {
     }
 
     /** The card at {@code card} on shelf {@code row}, made and bound the way the shelves do. */
-    private ShelfAdapter.CardHolder card(ConsoleHomeAdapter adapter, int row, int card) {
+    private ShelfCardHolder card(ConsoleHomeAdapter adapter, int row, int card) {
         FrameLayout parent = new FrameLayout(context);
-        ConsoleHomeAdapter.ShelfHolder shelf = adapter.onCreateViewHolder(parent, 0);
+        ShelfHolder shelf = adapter.onCreateViewHolder(parent, 0);
         adapter.onBindViewHolder(shelf, row);
-        ShelfAdapter.CardHolder holder = shelf.adapter.onCreateViewHolder(parent, shelf.adapter.getItemViewType(card));
+        ShelfCardHolder holder = shelf.adapter.onCreateViewHolder(parent, shelf.adapter.getItemViewType(card));
         shelf.adapter.onBindViewHolder(holder, card);
         return holder;
     }
@@ -86,7 +86,7 @@ public class FavouritesShelvesTest {
         assertEquals("shelf:store:steam", adapter.rowKey(2));
         assertEquals("shelf:hosts", adapter.rowKey(3));
         FrameLayout parent = new FrameLayout(context);
-        ConsoleHomeAdapter.ShelfHolder second = adapter.onCreateViewHolder(parent, 0);
+        ShelfHolder second = adapter.onCreateViewHolder(parent, 0);
         adapter.onBindViewHolder(second, 1);
         assertEquals(context.getString(R.string.console_section_favourites), second.title.getText().toString());
         assertEquals(new ConsoleHomeAdapter.Cursor(0, 0), adapter.firstCard());

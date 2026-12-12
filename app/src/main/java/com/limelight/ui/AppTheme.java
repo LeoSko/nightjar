@@ -261,7 +261,7 @@ public final class AppTheme {
     }
 
     /** Whether the context lays out as a TV: a TV, or the TV interface chosen in Settings (see {@link #scaled}). */
-    static boolean isTelevision(Context context) {
+    public static boolean isTelevision(Context context) {
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK)
                 == Configuration.UI_MODE_TYPE_TELEVISION;
     }

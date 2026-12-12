@@ -380,7 +380,8 @@ final class ShelfAdapter extends RecyclerView.Adapter<ShelfAdapter.CardHolder> {
                 com.limelight.ui.CoverCard cover = (com.limelight.ui.CoverCard) itemView;
                 cover.setGroup(env.coverGroup);
                 cover.setInstant(() -> env.travel.isActive(SystemClock.uptimeMillis()));
-                cover.setFocusTitle(card.title);
+                // A TV's hero names the focused game in full: its cover repeats no cut title.
+                cover.setFocusTitle(com.limelight.ui.AppTheme.isTelevision(context) ? null : card.title);
                 cover.reset();
             }
             setFrameHeight();

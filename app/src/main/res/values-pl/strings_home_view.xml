@@ -34,4 +34,10 @@
     <string name="home_view_order_ascending">Rosnąco</string>
     <string name="home_view_order_descending">Malejąco</string>
     <string name="home_view_sort_host_order">Kolejność hosta</string>
+    <string name="home_view_order_a_z">Od A do Z</string>
+    <string name="home_view_order_z_a">Od Z do A</string>
+    <string name="home_view_order_oldest">Najstarsze</string>
+    <string name="home_view_order_newest">Ostatnie</string>
+    <string name="home_view_order_least">Najrzadziej grane</string>
+    <string name="home_view_order_most">Najczęściej grane</string>
 </resources>

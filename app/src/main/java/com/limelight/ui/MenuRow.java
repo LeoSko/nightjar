@@ -21,6 +21,8 @@ public final class MenuRow extends MaterialButton {
     private final int chevronSize;
     private final int gap;
     private CharSequence value;
+    private Drawable strip;
+    private int stripStart;
     private final Paint capPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.RectF capBox = new android.graphics.RectF();
     private String hotkey;
@@ -115,6 +117,16 @@ public final class MenuRow extends MaterialButton {
         invalidate();
     }
 
+    /**
+     * Draws {@code strip} in place of the value and chevron, from {@code start} pixels after the row's start to its end
+     * padding, as a TV row shows all of a setting's choices; null shows the value again.
+     */
+    public void setStrip(Drawable strip, int start) {
+        this.strip = strip;
+        stripStart = start;
+        invalidate();
+    }
+
     public CharSequence value() {
         return value;
     }
@@ -123,6 +135,13 @@ public final class MenuRow extends MaterialButton {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        if (strip != null) {
+            int end = getWidth() - gap * 2;
+            strip.setLayoutDirection(getLayoutDirection());
+            strip.setBounds(rtl ? gap * 2 : stripStart, 0, rtl ? getWidth() - stripStart : end, getHeight());
+            strip.draw(canvas);
+            return;
+        }
         int top = (getHeight() - chevronSize) / 2;
         int inset = gap;
         int chevronLeft = rtl ? inset : getWidth() - inset - chevronSize;

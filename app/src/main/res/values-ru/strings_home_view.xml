@@ -34,4 +34,10 @@
     <string name="home_view_order_ascending">По возрастанию</string>
     <string name="home_view_order_descending">По убыванию</string>
     <string name="home_view_sort_host_order">Порядок хоста</string>
+    <string name="home_view_order_a_z">От А до Я</string>
+    <string name="home_view_order_z_a">От Я до А</string>
+    <string name="home_view_order_oldest">Давние</string>
+    <string name="home_view_order_newest">Недавние</string>
+    <string name="home_view_order_least">Меньше наиграно</string>
+    <string name="home_view_order_most">Больше наиграно</string>
 </resources>

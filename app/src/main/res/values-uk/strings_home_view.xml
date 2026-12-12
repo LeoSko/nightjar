@@ -34,4 +34,10 @@
     <string name="home_view_order_ascending">За зростанням</string>
     <string name="home_view_order_descending">За спаданням</string>
     <string name="home_view_sort_host_order">Порядок хоста</string>
+    <string name="home_view_order_a_z">Від А до Я</string>
+    <string name="home_view_order_z_a">Від Я до А</string>
+    <string name="home_view_order_oldest">Давні</string>
+    <string name="home_view_order_newest">Нещодавні</string>
+    <string name="home_view_order_least">Менше награно</string>
+    <string name="home_view_order_most">Більше награно</string>
 </resources>

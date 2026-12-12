@@ -32,4 +32,10 @@
     <string name="home_view_order_ascending">Artan</string>
     <string name="home_view_order_descending">Azalan</string>
     <string name="home_view_sort_host_order">Ana bilgisayar sırası</string>
+    <string name="home_view_order_a_z">A\'dan Z\'ye</string>
+    <string name="home_view_order_z_a">Z\'den A\'ya</string>
+    <string name="home_view_order_oldest">En eski</string>
+    <string name="home_view_order_newest">Son oynanan</string>
+    <string name="home_view_order_least">En az oynanan</string>
+    <string name="home_view_order_most">En çok oynanan</string>
 </resources>

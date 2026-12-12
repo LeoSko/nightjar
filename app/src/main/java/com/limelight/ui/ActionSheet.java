@@ -313,6 +313,18 @@ public final class ActionSheet extends BottomSheetDialog {
         return heading.getText();
     }
 
+    /** Moves the title, once laid out, to start where {@code text}'s words start, as a list's names line up under it. */
+    public void alignHeadingWith(TextView text) {
+        text.post(() -> {
+            int[] words = new int[2];
+            int[] title = new int[2];
+            text.getLocationInWindow(words);
+            heading.getLocationInWindow(title);
+            float start = title[0] - heading.getTranslationX() + heading.getTotalPaddingLeft();
+            heading.setTranslationX(words[0] + text.getTotalPaddingLeft() - start);
+        });
+    }
+
     /** The line under the title; gone while there is none. */
     public TextView subtitle() {
         return subtitle;
@@ -389,6 +401,11 @@ public final class ActionSheet extends BottomSheetDialog {
     public LinearLayout[] addColumns(int count) {
         if (frame != null) frame.setColumns(count);
         return ActionSheetRows.addColumns(content, getContext(), count);
+    }
+
+    /** A panel as wide as one with two columns, for rows that set a name beside every one of its choices. */
+    public void setWide() {
+        if (frame != null) frame.setColumns(2);
     }
 
     /** A toggle in {@code row}, filled while on. A click flips {@code isChecked()} before its listener runs. */

@@ -109,6 +109,14 @@ public class GameRemoteControlTest {
                 event(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, keyboard.getId(), InputDevice.SOURCE_KEYBOARD)));
     }
 
+    @Test public void androidTvRemoteServiceDeviceIsRemoteEvenWithFaceButtons() {
+        InputDevice virtualRemote = gamepadDevice(InputDevice.SOURCE_DPAD | InputDevice.SOURCE_GAMEPAD
+                | InputDevice.SOURCE_KEYBOARD);
+        ReflectionHelpers.setField(virtualRemote, "mName", "virtual-remote-2");
+        assertTrue(ControllerHandler.isRemoteControlDevice(virtualRemote));
+        assertFalse(ControllerHandler.isGameControllerDevice(virtualRemote));
+    }
+
     @Test public void tvRemoteWithSourceGamepadAndNoFaceButtonsIsStillRemoteAndNotGameController() {
         InputDevice remote = device(InputDevice.SOURCE_DPAD | InputDevice.SOURCE_GAMEPAD,
                 InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC);

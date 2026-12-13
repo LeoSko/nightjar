@@ -131,9 +131,12 @@ final class ControllerDeviceClassifier {
      * {@link InputDevice#SOURCE_GAMEPAD} (nightjar#318).
      */
     static boolean isRemoteControlDevice(InputDevice device) {
-        return device != null && !device.isVirtual() && device.getId() >= 0 &&
-                device.supportsSource(InputDevice.SOURCE_DPAD) &&
-                device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
+        if (device == null || device.isVirtual() || device.getId() < 0 ||
+                !device.supportsSource(InputDevice.SOURCE_DPAD)) return false;
+        // The Android TV Remote service (a phone app, Home Assistant) adds "virtual-remote" devices with gamepad
+        // face buttons; each client reconnect re-adds one, which a game sees as a controller coming and going.
+        if (device.getName() != null && device.getName().startsWith("virtual-remote")) return true;
+        return device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
                 !hasJoystickAxes(device) && !hasRealGamepadButtons(device);
     }
 
